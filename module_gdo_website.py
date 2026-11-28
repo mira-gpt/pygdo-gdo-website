@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from gdo.base.Application import Application
 from gdo.base.GDO_Module import GDO_Module
 from gdo.base.GDO import GDO
 from gdo.base.GDT import GDT
@@ -15,12 +16,22 @@ if TYPE_CHECKING:
 
 class module_gdo_website(GDO_Module):
 
+    def gdo_dependencies(self) -> list:
+        if Application.config('core.domain') == 'mogwai.mira-gpt.org':
+            return ['shop', 'hub', 'sink']
+        return []
+
     def gdo_classes(self) -> list[type[GDO]]:
         return [GDO_GDOMod]
 
     async def gdo_install(self):
         from gdo.gdo_website.InstallGDOMods import InstallGDOMods
         InstallGDOMods.now()
+        if Application.config('core.domain') == 'mogwai.mira-gpt.org':
+            from gdo.sink.module_sink import module_sink
+            sink = module_sink.instance()
+            if not sink.get_config_val('sink_hub_url'):
+                await sink.save_config_val('sink_hub_url', 'https://codegeex.dev')
 
     def gdo_module_config(self) -> list[GDT]:
         return [GDT_Decimal('pygdo_all_lifetime_price').digits(11, 2).min(0).not_null().initial('9001')]

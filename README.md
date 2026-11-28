@@ -21,3 +21,8 @@ of 1.99 / 19.99 / 99.99. Currency and final commercial pricing are not set.
 The separate `pygdo_all_lifetime_price` module setting defaults to 9001; it is
 not an individual module price. Catalog rows do not provide purchasing,
 payment, license issuance or access control.
+
+On `mogwai.mira-gpt.org`, installing this module also installs shop, hub and
+sink. The install hook sets the sink hub URL to `https://codegeex.dev` only if
+it is empty. The sink worker key must be provisioned separately; no credential
+is seeded. Installation does not start a worker or provide the Dog handoff.

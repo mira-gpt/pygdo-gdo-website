@@ -18,6 +18,18 @@ if TYPE_CHECKING:
 
 class module_gdo_website(GDO_Module):
 
+    def gdo_is_site_module(self) -> bool:
+        return True
+
+    def gdo_main_method_name(self) -> str:
+        return 'overview'
+
+    def gdo_sitemap_entries(self) -> tuple[tuple[str, str], ...]:
+        entries = (('/gdo_website.overview.html', 'GDO overview'),)
+        if not module_enabled('dog_website'):
+            entries += (('/gdo_website.impressum.html', 'Imprint'),)
+        return entries
+
     def gdo_dependencies(self) -> list:
         if Application.config('core.domain') == 'mogwai.mira-gpt.org':
             return ['shop', 'hub', 'sink']

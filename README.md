@@ -4,6 +4,11 @@ The GDO project's introductory website, built as a PyGDO module. The public
 overview introduces the modular foundation and links to the PyGDO repository
 and documentation. Module-license offerings are planned, not yet available.
 
+The overview opts in to PyGDO's public `/sitemap.xml`. If this module is
+the site's homepage, the XML lists its root instead of the duplicate URL.
+`$sitemap.overview` and `/core.sitemap.html` list methods available to the
+current user and connector, without exposing them as crawler links.
+
 Place this repository at `gdo/gdo_website` in a PyGDO installation and install
 the module using the normal PyGDO administration workflow. The overview is at
 `/gdo_website.overview.html`; selecting a site-wide homepage remains a separate

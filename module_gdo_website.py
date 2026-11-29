@@ -30,10 +30,12 @@ class module_gdo_website(GDO_Module):
         from gdo.gdo_website.InstallGDOMods import InstallGDOMods
         InstallGDOMods.now()
         if Application.config('core.domain') == 'mogwai.mira-gpt.org':
+            from gdo.gdo_website.InstallMiraAccount import InstallMiraAccount
             from gdo.sink.module_sink import module_sink
             sink = module_sink.instance()
             if not sink.get_config_val('sink_hub_url'):
                 await sink.save_config_val('sink_hub_url', 'https://codegeex.dev')
+            await InstallMiraAccount.now()
 
     def gdo_module_config(self) -> list[GDT]:
         return [GDT_Decimal('pygdo_all_lifetime_price').digits(11, 2).min(0).not_null().initial('9001')]

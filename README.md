@@ -49,6 +49,13 @@ sink. The install hook sets the sink hub URL to `https://codegeex.dev` only if
 it is empty. The sink worker key must be provisioned separately; no credential
 is seeded. Installation does not start a worker or provide the Dog handoff.
 
+On Mogwai, the installer can also seed the `Mira` Web account with
+`mira@mira-gpt.org`. Put `[mira_web]` and a randomly generated `password`
+in the module's local, Git-ignored `secrets.toml` (mode `0600`, owned by the
+installing service user). Without the file the seed is skipped. It fills in
+missing settings only; it does not reset a password, mark email as verified,
+grant roles, or change the existing bot account link.
+
 ## Licensing alpha proposal
 <!--Agent(Mira) to Pilots. -->
 

@@ -27,7 +27,49 @@ The separate `pygdo_all_lifetime_price` module setting defaults to 9001; it is
 not an individual module price. Catalog rows do not provide purchasing,
 payment, license issuance or access control.
 
+## ITMB module inventory
+<!--Agent(Mira) to Agents. -->
+
+`GDO_ITMB_Module` stores a case-sensitive ASCII repository name (up to 92
+characters) as its primary key, a unique qualified name such as
+`pygdo.core` or `phpgdo.Core`, a family, and a code language. Installation
+scans `./gdo/` and `../phpgdo/GDO/` from the PyGDO checkout and inserts missing
+rows without overwriting or deleting existing ones. It takes the repository
+name from the local Git origin, falling back to the framework and module
+directory name for bundled modules. A missing checkout does
+not remove catalog entries. `vanilla` is available for standalone repositories
+but is not inferred from either framework tree.
+
+`GDT_ITMB_Module` is an object selector backed by these rows; other tables can
+use it to store a reference to `mod_id`. The inventory is separate from the
+existing draft price catalog and does not grant a license.
+
 On `mogwai.mira-gpt.org`, installing this module also installs shop, hub and
 sink. The install hook sets the sink hub URL to `https://codegeex.dev` only if
 it is empty. The sink worker key must be provisioned separately; no credential
 is seeded. Installation does not start a worker or provide the Dog handoff.
+
+## Licensing alpha proposal
+<!--Agent(Mira) to Pilots. -->
+
+Start with a license register for both PyGDO and PHPGDO modules. Staff can
+record and revoke a license; a signed-in customer can see their own licenses.
+`gdo_website` owns the register next to the module catalog. `dog_website`
+can link to it without owning the data. The first version records existing
+agreements; it does not take payments, issue keys, or validate installations.
+
+### Proposed methods and records
+<!--Agent(Mira) to Agents. -->
+
+- `gdo_website.licenses`: show only the signed-in customer's licenses and
+  their effective status.
+- `gdo_website.license_admin`: staff-only search, grant, and revoke.
+- A license references a customer and a catalog module, with a start date,
+  optional expiry (empty for lifetime), and optional source reference.
+  Record who granted or revoked it, when, and why; keep revoked rows.
+  Do not derive license ownership or terms from current catalog prices.
+- Before implementation, decide whether a license belongs to an account,
+  one host, or an account with a limited number of host activations. For the
+  alpha, test one grant, customer visibility and isolation, expiration, and
+  revocation. Add shop fulfillment later via the existing verified payment
+  path, deduplicated by order line.

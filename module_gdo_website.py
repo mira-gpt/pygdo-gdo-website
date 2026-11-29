@@ -8,6 +8,7 @@ from gdo.ui.GDT_Link import GDT_Link
 from gdo.base.Util import module_enabled
 from gdo.core.GDT_Decimal import GDT_Decimal
 from gdo.gdo_website.GDO_GDOMod import GDO_GDOMod
+from gdo.gdo_website.GDO_ITMB_Module import GDO_ITMB_Module
 
 from typing import TYPE_CHECKING
 
@@ -23,7 +24,7 @@ class module_gdo_website(GDO_Module):
         return []
 
     def gdo_classes(self) -> list[type[GDO]]:
-        return [GDO_GDOMod]
+        return [GDO_GDOMod, GDO_ITMB_Module]
 
     async def gdo_install(self):
         from gdo.gdo_website.InstallGDOMods import InstallGDOMods

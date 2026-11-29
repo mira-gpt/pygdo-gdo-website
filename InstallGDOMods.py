@@ -1,7 +1,10 @@
+import re
+import subprocess
 from pathlib import Path
 
 from gdo.base.Application import Application
 from gdo.gdo_website.GDO_GDOMod import GDO_GDOMod
+from gdo.gdo_website.GDO_ITMB_Module import GDO_ITMB_Module
 
 
 class InstallGDOMods:
@@ -39,7 +42,53 @@ class InstallGDOMods:
     def now(cls):
         root = Path(Application.file_path()).resolve()
         # A missing sibling PHP checkout is valid; no absent catalog entries are invented.
-        return cls.seed(cls.discover(root, root.parent / 'phpgdo'))
+        php = root.parent / 'phpgdo'
+        modules = cls.discover(root, php)
+        cls.seed_inventory(modules, lambda family, name: cls.repository_id(root, php, family, name))
+        return cls.seed(modules)
+
+    @staticmethod
+    def fallback_id(family, name):
+        return family if name.lower() == 'core' else f'{family}-{name.lower().replace("_", "-")}'[:92]
+
+    @classmethod
+    def repository_id(cls, pygdo_root, phpgdo_root, family, name):
+        root, modules_dir = (pygdo_root, 'gdo') if family == 'pygdo' else (phpgdo_root, 'GDO')
+        directory = Path(root) if name.lower() == 'core' else Path(root) / modules_dir / name
+        if (directory / '.git').exists():
+            try:
+                result = subprocess.run(
+                    ['git', '-c', f'safe.directory={directory.resolve()}', '-C', str(directory),
+                     'config', '--local', '--get', 'remote.origin.url'],
+                    capture_output=True, text=True, check=False, timeout=2,
+                )
+                if result.returncode == 0:
+                    repo = result.stdout.strip().rstrip('/').rsplit('/', 1)[-1].removesuffix('.git')
+                    if re.fullmatch(r'[A-Za-z0-9_.-]{1,92}', repo):
+                        return repo
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+        return cls.fallback_id(family, name)
+
+    @classmethod
+    def seed_inventory(cls, modules, repository_id=None):
+        table = GDO_ITMB_Module.table()
+        languages = {'phpgdo': 'php', 'pygdo': 'py'}
+        added = 0
+        for family, name in modules:
+            if family not in languages or not re.fullmatch(r'[A-Za-z0-9_-]{1,96}', name):
+                continue
+            fqmn = f'{family}.{name}'
+            if table.get_by_vals({'mod_fqmn': fqmn}) is None:
+                repo = (repository_id or cls.fallback_id)(family, name)
+                if table.get_by_vals({'mod_id': repo}) is not None:
+                    repo = cls.fallback_id(family, name)
+                if table.get_by_vals({'mod_id': repo}) is not None:
+                    raise ValueError(f'Conflicting ITMB repository ID for {fqmn}: {repo}')
+                GDO_ITMB_Module.blank({'mod_id': repo, 'mod_fqmn': fqmn, 'mod_family': family,
+                                       'mod_code_lang': languages[family]}).insert()
+                added += 1
+        return added
 
     @classmethod
     def seed(cls, modules):

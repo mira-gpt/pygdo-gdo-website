@@ -9,9 +9,10 @@ the module using the normal PyGDO administration workflow. The overview is at
 `/gdo_website.overview.html`; selecting a site-wide homepage remains a separate
 deployment decision. This repository does not enable purchases or payments.
 
-The shared footer links to `/gdo_website.impressum.html`. The operator must
-review and maintain `tpl/impressum.html` before publishing. The footer logo
-is copied from the PHPGDO ITMB module and contains address text.
+The shared footer links to `/gdo_website.impressum.html` unless the Dog site
+module supplies its own imprint link. The operator must review and maintain
+`tpl/impressum.html` before publishing. The general imprint and footer do
+not display the ITMB logo.
 
 See [LICENSE](LICENSE) for this module's license. Other modules have their own
 licenses.

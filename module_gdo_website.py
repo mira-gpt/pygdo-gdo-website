@@ -5,8 +5,7 @@ from gdo.base.GDO_Module import GDO_Module
 from gdo.base.GDO import GDO
 from gdo.base.GDT import GDT
 from gdo.ui.GDT_Link import GDT_Link
-from gdo.base.Util import html
-from gdo.message.GDT_HTML import GDT_HTML
+from gdo.base.Util import module_enabled
 from gdo.core.GDT_Decimal import GDT_Decimal
 from gdo.gdo_website.GDO_GDOMod import GDO_GDOMod
 
@@ -53,8 +52,6 @@ class module_gdo_website(GDO_Module):
 
     def gdo_init_sidebar(self, page: 'GDT_Page'):
         page._left_bar.add_field(GDT_Link().href(self.href('overview')).text('module_gdo_website'))
-        logo = html(self.www_path('img/itmb-logo.jpg'))
-        page._bottom_bar.add_field(GDT_HTML().html(
-            f'<img class="gdo-itmb-logo" src="{logo}" width="64" height="63" alt="IT Multiservice Busch">'))
-        page._bottom_bar.add_field(GDT_Link('impressum').href(self.href('impressum'))
-                                   .text('mt_gdo_website_impressum').icon('info'))
+        if not module_enabled('dog_website'):
+            page._bottom_bar.add_field(GDT_Link('impressum').href(self.href('impressum'))
+                                       .text('mt_gdo_website_impressum').icon('info'))

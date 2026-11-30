@@ -1,5 +1,6 @@
 import re
 import subprocess
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from gdo.base.Application import Application
@@ -8,13 +9,14 @@ from gdo.gdo_website.GDO_ITMB_Module import GDO_ITMB_Module, GDT_ITMB_Maintainer
 
 
 class InstallGDOMods:
-    """Seed missing local modules without changing any existing prices."""
+    """Discover local modules and apply explicitly maintained catalog prices."""
 
-    PLACEHOLDER_PRICES = {
-        'gdomod_monthly_price': '1.99',
-        'gdomod_yearly_price': '19.99',
-        'gdomod_lifetime_price': '99.99',
-    }
+    PRICE_FIELDS = ('gdomod_monthly_price', 'gdomod_yearly_price', 'gdomod_lifetime_price')
+    PHP_CORE_MODULES = frozenset((
+        'admin', 'cli', 'core', 'cronjob', 'crypto', 'db', 'date', 'dbms', 'form',
+        'install', 'language', 'net', 'perf', 'table', 'tests', 'ui', 'user', 'util',
+    ))  # Bundled PHPGDO modules plus Core's DBMS dependency.
+    PY_PRICE_EXCEPTIONS = frozenset(('account', 'admin', 'file'))
     STANDALONE = {
         'mira-connect': ('py', 'https://github.com/ChicoShi/mira-connect'),
     }
@@ -200,6 +202,70 @@ class InstallGDOMods:
         for framework, name in modules:
             key = {'gdomod_framework': framework, 'gdomod_name': name}
             if not table.get_by_vals(key):
-                GDO_GDOMod.blank({**key, **cls.PLACEHOLDER_PRICES}).insert()
+                GDO_GDOMod.blank(key).insert()
                 added += 1
         return added
+
+    @classmethod
+    def seed_prices(cls, prices_by_framework):
+        """Only override rows listed in code; preserve every other catalog entry."""
+        planned = []
+        seen = set()
+        for framework, rows in prices_by_framework.items():
+            for repo, *prices in rows:
+                if (len(prices) != len(cls.PRICE_FIELDS) or (framework, repo) in seen
+                        or not re.fullmatch(r'[A-Za-z0-9_.-]{1,92}', repo)):
+                    raise ValueError(f'Invalid or duplicate module price entry: {framework}/{repo}')
+                seen.add((framework, repo))
+                planned.append((framework, repo, dict(zip(cls.PRICE_FIELDS, map(cls.price_value, prices)))))
+
+        changed = 0
+        inventory = GDO_ITMB_Module.table()
+        catalog = GDO_GDOMod.table()
+        for framework, repo, prices in planned:
+            module = inventory.get_by_id(repo)
+            if not module or module.gdo_val('mod_family') != framework:
+                continue  # A standalone installation may not have this repository.
+            _, name = module.gdo_val('mod_fqmn').split('.', 1)
+            if not cls.is_priceable(framework, name):
+                continue
+            key = {'gdomod_framework': framework, 'gdomod_name': name}
+            values = {**prices, 'gdomod_prices_placeholder': '0'}
+            if row := catalog.get_by_vals(key):
+                if updates := {field: value for field, value in values.items() if row.gdo_val(field) != value}:
+                    row.save_vals(updates)
+                    changed += 1
+            else:
+                catalog.blank({**key, **values}).insert()
+                changed += 1
+        return changed
+
+    @classmethod
+    def is_core_module(cls, framework, name):
+        name = name.casefold()
+        if framework == 'phpgdo':
+            return name in cls.PHP_CORE_MODULES
+        if framework == 'pygdo':
+            from gdo.core.module_core import module_core
+            return name in ('account', 'admin', 'core', 'install', 'math', *module_core().gdo_dependencies())
+        return False
+
+    @classmethod
+    def is_priceable(cls, framework, name):
+        return not cls.is_core_module(framework, name) or (
+            framework == 'pygdo' and name.casefold() in cls.PY_PRICE_EXCEPTIONS)
+
+    @staticmethod
+    def price_value(value):
+        if value is None or value == '':
+            return None
+        try:
+            price = Decimal(str(value))
+            if not price.is_finite() or price < 0 or price > Decimal('999999999.99'):
+                raise ValueError
+            cents = price.quantize(Decimal('0.01'))
+            if cents != price:
+                raise ValueError
+        except (InvalidOperation, ValueError):
+            raise ValueError(f'Invalid module price: {value!r}') from None
+        return format(cents, '.2f')

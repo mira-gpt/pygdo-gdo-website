@@ -47,7 +47,9 @@ class module_gdo_website(GDO_Module):
 
     async def gdo_install(self):
         from gdo.gdo_website.InstallGDOMods import InstallGDOMods
+        from gdo.gdo_website.InstallGDOPrices import gdo_prices
         InstallGDOMods.now()
+        gdo_prices()
         if Application.config('core.domain') == 'mogwai.mira-gpt.org':
             from gdo.gdo_website.InstallMiraAccount import InstallMiraAccount
             from gdo.sink.module_sink import module_sink

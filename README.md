@@ -24,10 +24,16 @@ licenses.
 
 The installation hook seeds `GDO_GDOMod` from modules present under this
 PyGDO checkout's `gdo/` directory and a sibling PHPGDO checkout's `GDO/`
-directory. It adds missing entries without overwriting existing prices; if the
-PHP checkout is absent, PHP entries cannot be discovered on that installation.
-Each new entry gets clearly marked placeholder monthly/yearly/lifetime prices
-of 1.99 / 19.99 / 99.99. Currency and final commercial pricing are not set.
+directory. If the PHP checkout is absent, PHP entries cannot be discovered on
+that installation. Edit `gdo_php_prices()` and `py_prices()` in
+[`InstallGDOPrices.py`](./InstallGDOPrices.py), one line per non-Core repository:
+`('repo-name', monthly_eur, yearly_eur, lifetime_eur)`. Use `None` or
+`''` for an unavailable price. Each install applies the listed rows in
+place, including clearing prices set to `None`. Unlisted entries are not
+overwritten. Modules with all prices missing are hidden from the matrix; zero
+is a free price, not a missing price. Missing prices for visible modules appear
+as `--- n/a ---`. Core itself stays separate from the matrix; PyGDO Account,
+Admin and File are explicitly priced exceptions among bundled modules.
 The separate `pygdo_all_lifetime_price` module setting defaults to 9001; it is
 not an individual module price. Catalog rows do not provide purchasing,
 payment, license issuance or access control.

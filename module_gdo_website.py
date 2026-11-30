@@ -35,8 +35,8 @@ class module_gdo_website(GDO_Module):
 
     def gdo_dependencies(self) -> list:
         if Application.config('core.domain') == 'mogwai.mira-gpt.org':
-            return ['shop', 'hub', 'sink']
-        return []
+            return ['table', 'shop', 'hub', 'sink']
+        return ['table']
 
     def gdo_classes(self) -> list[type[GDO]]:
         return [GDO_GDOMod, GDO_ITMB_Module, GDO_ITMB_UserLicenses]
@@ -77,6 +77,10 @@ class module_gdo_website(GDO_Module):
 
     def gdo_init_sidebar(self, page: 'GDT_Page'):
         page._left_bar.add_field(GDT_Link().href(self.href('overview')).text('module_gdo_website'))
+        user = Application.get_current_user()
+        if user and user.is_user() and user.is_authenticated():
+            page._right_bar.add_field(GDT_Link('my_licenses').href(self.href('my_licenses'))
+                                      .text('mt_gdo_website_my_licenses'))
         if not module_enabled('dog_website'):
             page._bottom_bar.add_field(GDT_Link('impressum').href(self.href('impressum'))
                                        .text('mt_gdo_website_impressum').icon('info'))

@@ -7,9 +7,9 @@ from gdo.gdo_website.module_gdo_website import module_gdo_website
 class MogwaiSeedTest(GDOTestCase):
     def test_dependencies_only_on_mogwai(self):
         with patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='mogwai.mira-gpt.org'):
-            self.assertEqual(['shop', 'hub', 'sink'], module_gdo_website().gdo_dependencies())
+            self.assertEqual(['table', 'shop', 'hub', 'sink'], module_gdo_website().gdo_dependencies())
         with patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='example.org'):
-            self.assertEqual([], module_gdo_website().gdo_dependencies())
+            self.assertEqual(['table'], module_gdo_website().gdo_dependencies())
 
     async def test_sets_missing_url_without_touching_key(self):
         sink = Mock()

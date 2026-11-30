@@ -74,6 +74,10 @@ optional UTC expiry; a null value means a perpetual license.
 `ulic_order_item_id` is unique when set and records the source of a paid grant;
 manual grants can leave it empty.
 
+Signed-in users can open **My Licenses** from the right sidebar at
+`/gdo_website.my_licenses.html`. The table shows only their own module licenses
+and expiration dates, including perpetual licenses.
+
 With Shop enabled, staff can configure a product through its
 `prod_after_paid` field, for example:
 

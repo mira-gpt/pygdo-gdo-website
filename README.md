@@ -51,6 +51,15 @@ catalog language, though the repository also ships PHP and JavaScript clients.
 `PyGDO` or `MIT,BSD,GPL`. An empty field means no license information has been
 recorded.
 
+`mod_maintainer` is a team selector with the built-in `mira.teams` entries
+Mogwai, Chico and CGX. It defaults to `unknown/3rdparty`. The install seed
+treats the GitHub repository owner as the maintainer: `gizmore` and `mira-gpt`
+map to Mogwai, `ChicoShi` to Chico, and `87x0` and `cgx-forewind` to CGX.
+Other GitHub owners map to `unknown/3rdparty`. Re-seeding prefers the current
+Git origin, or the stored GitHub link if no origin is available. After a repo
+transfer, update the local origin before re-seeding. The seed does not overwrite
+existing catalog links, and the inventory can be installed without Mira.
+
 `GDT_ITMB_Module` is an object selector backed by these rows; other tables can
 use it to store a reference to `mod_id`. The inventory is separate from the
 existing draft price catalog and does not grant a license.

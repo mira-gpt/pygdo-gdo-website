@@ -19,6 +19,13 @@ class ITMBModuleTest(TestCase):
         self.assertIn('COLLATE ascii_bin', fields['mod_id'].gdo_column_define())
         self.assertEqual({'phpgdo', 'pygdo', 'vanilla'}, set(fields['mod_family'].init_choices()))
         self.assertEqual({'py', 'php', 'js'}, set(fields['mod_code_lang'].init_choices()))
+        maintainer = fields['mod_maintainer']
+        self.assertIsInstance(maintainer, type(fields['mod_family']))
+        self.assertTrue(maintainer.is_not_null())
+        self.assertEqual('unknown/3rdparty', maintainer.get_initial())
+        self.assertEqual({'mogwai': 'Mogwai', 'chico': 'Chico', 'cgx': 'CGX',
+                          'unknown/3rdparty': 'Unknown / third party'}, maintainer.init_choices())
+        self.assertEqual('CGX', maintainer.to_value('cgx'))
         licenses = fields['mod_licenses']
         self.assertFalse(licenses.is_not_null())
         for value in ('PyGDO', 'MIT,BSD,GPL'):
@@ -51,6 +58,7 @@ class ITMBModuleTest(TestCase):
     def test_seed_preserves_existing_rows_and_uses_discovered_repo_ids(self):
         table = Mock()
         row = Mock()
+        row.gdo_val.return_value = None
         table.get_by_vals.side_effect = lambda key: row if key == {'mod_fqmn': 'pygdo.existing'} else None
         with (patch.object(GDO_ITMB_Module, 'table', return_value=table),
               patch.object(GDO_ITMB_Module, 'blank') as blank):
@@ -62,6 +70,7 @@ class ITMBModuleTest(TestCase):
         blank.assert_called_once_with({'mod_id': 'phpgdo-itmb', 'mod_fqmn': 'phpgdo.ITMB',
                                        'mod_family': 'phpgdo', 'mod_code_lang': 'php'})
         blank.return_value.insert.assert_called_once()
+        row.save_val.assert_not_called()
 
     def test_github_links_normalize_remote_urls(self):
         for origin in ('https://github.com/ChicoShi/mira-connect',
@@ -76,8 +85,9 @@ class ITMBModuleTest(TestCase):
     def test_seed_adds_standalone_and_only_backfills_missing_links(self):
         table = Mock()
         missing, existing = Mock(), Mock()
-        missing.gdo_val.return_value = None
-        existing.gdo_val.return_value = 'https://github.com/owner/curated'
+        missing.gdo_val.side_effect = {'mod_github_url': None, 'mod_maintainer': 'unknown/3rdparty'}.get
+        existing.gdo_val.side_effect = {'mod_github_url': 'https://github.com/owner/curated',
+                                        'mod_maintainer': 'unknown/3rdparty'}.get
         rows = {'pygdo.missing': missing, 'pygdo.existing': existing}
         table.get_by_vals.side_effect = lambda key: rows.get(key.get('mod_fqmn'))
         with (patch.object(GDO_ITMB_Module, 'table', return_value=table),
@@ -91,4 +101,32 @@ class ITMBModuleTest(TestCase):
         existing.save_val.assert_not_called()
         blank.assert_called_once_with({'mod_id': 'mira-connect', 'mod_fqmn': 'vanilla.mira-connect',
                                        'mod_family': 'vanilla', 'mod_code_lang': 'py',
-                                       'mod_github_url': 'https://github.com/ChicoShi/mira-connect'})
+                                       'mod_github_url': 'https://github.com/ChicoShi/mira-connect',
+                                       'mod_maintainer': 'chico'})
+
+    def test_seed_uses_new_origin_after_transfer_and_can_backfill_from_saved_link(self):
+        table = Mock()
+        transferred, saved = Mock(), Mock()
+        transferred.gdo_val.side_effect = {'mod_github_url': 'https://github.com/mira-gpt/one',
+                                           'mod_maintainer': 'mogwai'}.get
+        saved.gdo_val.side_effect = {'mod_github_url': 'https://github.com/Gizmore/two',
+                                     'mod_maintainer': 'unknown/3rdparty'}.get
+        rows = {'pygdo.one': transferred, 'pygdo.two': saved}
+        table.get_by_vals.side_effect = lambda key: rows.get(key.get('mod_fqmn'))
+        with patch.object(GDO_ITMB_Module, 'table', return_value=table):
+            self.assertEqual(0, InstallGDOMods.seed_inventory(
+                [('pygdo', 'one'), ('pygdo', 'two')],
+                repository_url=lambda _, name: 'https://github.com/87x0/one' if name == 'one' else None))
+        transferred.save_val.assert_called_once_with('mod_maintainer', 'cgx')
+        saved.save_val.assert_called_once_with('mod_maintainer', 'mogwai')
+
+    def test_maintainer_requires_a_real_github_origin_and_matches_case_insensitively(self):
+        for url, maintainer in (
+            ('git@github.com:mira-gpt/one.git', 'mogwai'),
+            ('https://github.com/ChicoShi/two', 'chico'),
+            ('https://github.com/CGX-Forewind/three', 'cgx'),
+            ('https://github.com/other/four', 'unknown/3rdparty'),
+            ('https://github.com.example.net/gizmore/five', None),
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(maintainer, InstallGDOMods.maintainer_for(url))

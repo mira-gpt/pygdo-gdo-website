@@ -18,6 +18,11 @@ class InstallGDOMods:
     STANDALONE = {
         'mira-connect': ('py', 'https://github.com/ChicoShi/mira-connect'),
     }
+    OWNER_TEAMS = {
+        'gizmore': 'mogwai', 'mira-gpt': 'mogwai',
+        'chicoshi': 'chico',
+        '87x0': 'cgx', 'cgx-forewind': 'cgx',
+    }
 
     @staticmethod
     def discover(pygdo_root, phpgdo_root):
@@ -94,7 +99,7 @@ class InstallGDOMods:
 
     @staticmethod
     def github_url(origin):
-        if not origin:
+        if not isinstance(origin, str) or not origin:
             return None
         match = re.fullmatch(
             r'(?:https?://github\.com/|git@github\.com:|ssh://git@github\.com/)'
@@ -106,6 +111,13 @@ class InstallGDOMods:
             repo = repo.removesuffix('.git')
             if repo not in ('', '.', '..'):
                 return f'https://github.com/{owner}/{repo}'
+        return None
+
+    @classmethod
+    def maintainer_for(cls, url):
+        if canonical := cls.github_url(url):
+            owner = canonical.split('/')[3].casefold()
+            return cls.OWNER_TEAMS.get(owner, GDO_ITMB_Module.UNKNOWN_MAINTAINER)
         return None
 
     @classmethod
@@ -133,10 +145,19 @@ class InstallGDOMods:
                 values = {'mod_id': repo, 'mod_fqmn': fqmn, 'mod_family': family, 'mod_code_lang': lang}
                 if url:
                     values['mod_github_url'] = url
+                if maintainer := cls.maintainer_for(url):
+                    values['mod_maintainer'] = maintainer
                 GDO_ITMB_Module.blank(values).insert()
                 added += 1
-            elif url and not existing.gdo_val('mod_github_url'):
-                existing.save_val('mod_github_url', url)
+            else:
+                saved_url = existing.gdo_val('mod_github_url')
+                if url and not saved_url:
+                    existing.save_val('mod_github_url', url)
+                # Prefer the current origin so a repository transfer is reflected
+                # after updating the checkout, even if the catalog link was curated.
+                maintainer = cls.maintainer_for(url) or cls.maintainer_for(saved_url)
+                if maintainer and maintainer != existing.gdo_val('mod_maintainer'):
+                    existing.save_val('mod_maintainer', maintainer)
         return added
 
     @classmethod

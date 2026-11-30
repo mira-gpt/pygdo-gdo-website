@@ -7,6 +7,16 @@ from gdo.net.GDT_Url import GDT_Url
 class GDO_ITMB_Module(GDO):
     """Stable inventory entry for a module or standalone repository."""
 
+    # Keep these schema choices aligned with the built-in teams in mira.teams.
+    # The inventory also installs on hosts without the Mira module.
+    UNKNOWN_MAINTAINER = 'unknown/3rdparty'
+    MAINTAINERS = {
+        'mogwai': 'Mogwai',
+        'chico': 'Chico',
+        'cgx': 'CGX',
+        UNKNOWN_MAINTAINER: 'Unknown / third party',
+    }
+
     def gdo_columns(self):
         return [
             GDT_String('mod_id').ascii().maxlen(92).not_null().primary()
@@ -17,6 +27,8 @@ class GDO_ITMB_Module(GDO):
             GDT_Enum('mod_code_lang').choices({name: name for name in ('py', 'php', 'js')}).not_null(),
             GDT_Url('mod_github_url').maxlen(256),
             GDT_String('mod_licenses').maxlen(255),
+            GDT_Enum('mod_maintainer').choices(self.MAINTAINERS.copy())
+            .not_null().initial(self.UNKNOWN_MAINTAINER),
         ]
 
     def name_column(self):

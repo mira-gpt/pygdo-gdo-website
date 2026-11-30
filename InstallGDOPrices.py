@@ -177,7 +177,6 @@ def py_prices():
     return (
         ('mira-challs', None, None, None),
         ('pygdo-account', 1.99, 14.00, 30.00),
-        ('pygdo-admin', 1.99, 9.00, 20.00),
         ('pygdo-ads', None, None, None),
         ('pygdo-amateurs', None, None, None),
         ('pygdo-arschkarte', None, None, None),

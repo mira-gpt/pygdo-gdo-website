@@ -32,8 +32,8 @@ that installation. Edit `gdo_php_prices()` and `py_prices()` in
 place, including clearing prices set to `None`. Unlisted entries are not
 overwritten. Modules with all prices missing are hidden from the matrix; zero
 is a free price, not a missing price. Missing prices for visible modules appear
-as `--- n/a ---`. Core itself stays separate from the matrix; PyGDO Account,
-Admin and File are explicitly priced exceptions among bundled modules.
+as `--- n/a ---`. Core stays separate from the matrix; PyGDO Account and File
+are explicitly priced exceptions among bundled modules.
 The separate `pygdo_all_lifetime_price` module setting defaults to 9001; it is
 not an individual module price. Catalog rows do not provide purchasing,
 payment, license issuance or access control.

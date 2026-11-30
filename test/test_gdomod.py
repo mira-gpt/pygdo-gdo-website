@@ -76,13 +76,16 @@ class GDOModTest(unittest.TestCase):
         prices.return_value.get_by_vals.assert_not_called()
 
     def test_explicit_bundled_offers_and_zero_price(self):
+        from gdo.admin.module_admin import module_admin
         from gdo.gdo_website.InstallGDOPrices import py_prices
 
         rows = {row[0]: row[1:] for row in py_prices()}
-        self.assertEqual((1.99, 9.00, 20.00), rows['pygdo-admin'])
+        self.assertNotIn('pygdo-admin', rows)
+        self.assertTrue(module_admin().is_core_module())
+        self.assertFalse(InstallGDOMods.is_priceable('pygdo', 'admin'))
         self.assertEqual((0.00, None, None), rows['pygdo-file'])
         self.assertEqual('0.00', InstallGDOMods.price_value(rows['pygdo-file'][0]))
-        for name in ('account', 'admin', 'file'):
+        for name in ('account', 'file'):
             self.assertTrue(InstallGDOMods.is_priceable('pygdo', name))
         self.assertFalse(InstallGDOMods.is_priceable('pygdo', 'core'))
 

@@ -16,7 +16,7 @@ class InstallGDOMods:
         'admin', 'cli', 'core', 'cronjob', 'crypto', 'db', 'date', 'dbms', 'form',
         'install', 'language', 'net', 'perf', 'table', 'tests', 'ui', 'user', 'util',
     ))  # Bundled PHPGDO modules plus Core's DBMS dependency.
-    PY_PRICE_EXCEPTIONS = frozenset(('account', 'admin', 'file'))
+    PY_PRICE_EXCEPTIONS = frozenset(('account', 'file'))
     STANDALONE = {
         'mira-connect': ('py', 'https://github.com/ChicoShi/mira-connect'),
     }

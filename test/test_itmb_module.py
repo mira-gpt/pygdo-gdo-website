@@ -23,9 +23,10 @@ class ITMBModuleTest(TestCase):
         self.assertIsInstance(maintainer, type(fields['mod_family']))
         self.assertTrue(maintainer.is_not_null())
         self.assertEqual('unknown/3rdparty', maintainer.get_initial())
-        self.assertEqual({'mogwai': 'Mogwai', 'chico': 'Chico', 'cgx': 'CGX',
+        self.assertEqual({'gizmore': 'Gizmore', 'mira': 'Mira', 'chico': 'Chico', 'cgx': 'CGX',
                           'unknown/3rdparty': 'Unknown / third party'}, maintainer.init_choices())
         self.assertEqual('CGX', maintainer.to_value('cgx'))
+        self.assertIn("'mogwai'", maintainer.gdo_column_define())
         licenses = fields['mod_licenses']
         self.assertFalse(licenses.is_not_null())
         for value in ('PyGDO', 'MIT,BSD,GPL'):
@@ -118,11 +119,49 @@ class ITMBModuleTest(TestCase):
                 [('pygdo', 'one'), ('pygdo', 'two')],
                 repository_url=lambda _, name: 'https://github.com/87x0/one' if name == 'one' else None))
         transferred.save_val.assert_called_once_with('mod_maintainer', 'cgx')
-        saved.save_val.assert_called_once_with('mod_maintainer', 'mogwai')
+        saved.save_val.assert_called_once_with('mod_maintainer', 'gizmore')
+
+    def test_legacy_rows_without_checkouts_are_reclassified_from_saved_links(self):
+        table = Mock()
+        mira, gizmore, unknown = Mock(), Mock(), Mock()
+        mira.gdo_val.return_value = 'https://github.com/mira-gpt/one'
+        gizmore.gdo_val.return_value = 'https://github.com/gizmore/two'
+        unknown.gdo_val.return_value = None
+        table.all.return_value = [mira, gizmore, unknown]
+        with patch.object(GDO_ITMB_Module, 'table', return_value=table):
+            InstallGDOMods.split_legacy_maintainers()
+        table.all.assert_called_once_with("mod_maintainer='mogwai'")
+        mira.save_val.assert_called_once_with('mod_maintainer', 'mira')
+        gizmore.save_val.assert_called_once_with('mod_maintainer', 'gizmore')
+        unknown.save_val.assert_called_once_with('mod_maintainer', 'unknown/3rdparty')
+
+    def test_install_upgrades_maintainer_enum_before_seeding(self):
+        model = GDO_ITMB_Module()
+        table = Mock()
+        table.gdo_table_name.return_value = model.gdo_table_name()
+        table.column.return_value = next(c for c in model.gdo_columns() if c.get_name() == 'mod_maintainer')
+        db = Mock()
+        with (patch.object(GDO_ITMB_Module, 'table', return_value=table),
+              patch('gdo.gdo_website.InstallGDOMods.Application.db', return_value=db)):
+            for old_type, operation in (
+                (None, 'ADD'),
+                ("enum('mogwai','chico','cgx','unknown/3rdparty')", 'MODIFY'),
+            ):
+                db.select.return_value.fetch_val.return_value = old_type
+                InstallGDOMods.ensure_maintainer_schema()
+                ddl, = db.query.call_args.args
+                self.assertIn(f'{operation} COLUMN mod_maintainer ENUM', ddl)
+                self.assertIn("'gizmore','mira'", ddl)
+                self.assertIn("'mogwai'", ddl)
+            db.query.reset_mock()
+            db.select.return_value.fetch_val.return_value = "enum('gizmore','mira','chico','cgx','unknown/3rdparty','mogwai')"
+            InstallGDOMods.ensure_maintainer_schema()
+            db.query.assert_not_called()
 
     def test_maintainer_requires_a_real_github_origin_and_matches_case_insensitively(self):
         for url, maintainer in (
-            ('git@github.com:mira-gpt/one.git', 'mogwai'),
+            ('git@github.com:mira-gpt/one.git', 'mira'),
+            ('https://github.com/Gizmore/one', 'gizmore'),
             ('https://github.com/ChicoShi/two', 'chico'),
             ('https://github.com/CGX-Forewind/three', 'cgx'),
             ('https://github.com/other/four', 'unknown/3rdparty'),

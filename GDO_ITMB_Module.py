@@ -4,14 +4,23 @@ from gdo.core.GDT_String import GDT_String
 from gdo.net.GDT_Url import GDT_Url
 
 
+class GDT_ITMB_Maintainer(GDT_Enum):
+    LEGACY = 'mogwai'
+
+    def gdo_column_define(self) -> str:
+        # The generic migration copies old rows verbatim before install seeds
+        # run. Keep the old value in SQL but not among the selectable choices.
+        return (GDT_Enum(self.get_name()).choices({**self.init_choices(), self.LEGACY: 'Mogwai (legacy)'})
+                .not_null().initial(self.get_initial()).gdo_column_define())
+
+
 class GDO_ITMB_Module(GDO):
     """Stable inventory entry for a module or standalone repository."""
 
-    # Keep these schema choices aligned with the built-in teams in mira.teams.
-    # The inventory also installs on hosts without the Mira module.
     UNKNOWN_MAINTAINER = 'unknown/3rdparty'
     MAINTAINERS = {
-        'mogwai': 'Mogwai',
+        'gizmore': 'Gizmore',
+        'mira': 'Mira',
         'chico': 'Chico',
         'cgx': 'CGX',
         UNKNOWN_MAINTAINER: 'Unknown / third party',
@@ -27,7 +36,7 @@ class GDO_ITMB_Module(GDO):
             GDT_Enum('mod_code_lang').choices({name: name for name in ('py', 'php', 'js')}).not_null(),
             GDT_Url('mod_github_url').maxlen(256),
             GDT_String('mod_licenses').maxlen(255),
-            GDT_Enum('mod_maintainer').choices(self.MAINTAINERS.copy())
+            GDT_ITMB_Maintainer('mod_maintainer').choices(self.MAINTAINERS.copy())
             .not_null().initial(self.UNKNOWN_MAINTAINER),
         ]
 

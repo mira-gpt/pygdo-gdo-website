@@ -51,14 +51,17 @@ catalog language, though the repository also ships PHP and JavaScript clients.
 `PyGDO` or `MIT,BSD,GPL`. An empty field means no license information has been
 recorded.
 
-`mod_maintainer` is a team selector with the built-in `mira.teams` entries
-Mogwai, Chico and CGX. It defaults to `unknown/3rdparty`. The install seed
-treats the GitHub repository owner as the maintainer: `gizmore` and `mira-gpt`
-map to Mogwai, `ChicoShi` to Chico, and `87x0` and `cgx-forewind` to CGX.
+`mod_maintainer` offers Gizmore, Mira, Chico, CGX, and `unknown/3rdparty`
+(the default). The install seed treats the GitHub repository owner as the
+maintainer: `gizmore` maps to Gizmore, `mira-gpt` to Mira, `ChicoShi` to Chico,
+and `87x0` and `cgx-forewind` to CGX.
 Other GitHub owners map to `unknown/3rdparty`. Re-seeding prefers the current
 Git origin, or the stored GitHub link if no origin is available. After a repo
 transfer, update the local origin before re-seeding. The seed does not overwrite
 existing catalog links, and the inventory can be installed without Mira.
+The SQL enum retains the old `mogwai` value for copying pre-split rows during
+migration. It is no longer selectable. The install seed replaces any remaining
+legacy values using the stored link, or `unknown/3rdparty` if none can be used.
 
 `GDT_ITMB_Module` is an object selector backed by these rows; other tables can
 use it to store a reference to `mod_id`. The inventory is separate from the

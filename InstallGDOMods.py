@@ -4,7 +4,7 @@ from pathlib import Path
 
 from gdo.base.Application import Application
 from gdo.gdo_website.GDO_GDOMod import GDO_GDOMod
-from gdo.gdo_website.GDO_ITMB_Module import GDO_ITMB_Module
+from gdo.gdo_website.GDO_ITMB_Module import GDO_ITMB_Module, GDT_ITMB_Maintainer
 
 
 class InstallGDOMods:
@@ -18,8 +18,8 @@ class InstallGDOMods:
     STANDALONE = {
         'mira-connect': ('py', 'https://github.com/ChicoShi/mira-connect'),
     }
-    OWNER_TEAMS = {
-        'gizmore': 'mogwai', 'mira-gpt': 'mogwai',
+    OWNER_MAINTAINERS = {
+        'gizmore': 'gizmore', 'mira-gpt': 'mira',
         'chicoshi': 'chico',
         '87x0': 'cgx', 'cgx-forewind': 'cgx',
     }
@@ -52,17 +52,50 @@ class InstallGDOMods:
         # A missing sibling PHP checkout is valid; no absent catalog entries are invented.
         php = root.parent / 'phpgdo'
         modules = cls.discover(root, php)
+        cls.ensure_maintainer_schema()
         cls.seed_local_inventory(root, php, modules)
         return cls.seed(modules)
+
+    @staticmethod
+    def ensure_maintainer_schema():
+        # The module install hook runs before gdoadm's generic table migration.
+        db = Application.db()
+        table = GDO_ITMB_Module.table()
+        name = table.gdo_table_name()
+        column = table.column('mod_maintainer')
+        current = db.select(
+            'SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE()'
+            f" AND TABLE_NAME='{name}' AND COLUMN_NAME='mod_maintainer'", False,
+        ).fetch_val()
+        if current is None:
+            db.query(f'ALTER TABLE {name} ADD COLUMN {column.gdo_column_define()}')
+        else:
+            # Preserve the legacy entry; the backfill will replace its values.
+            old_choices = re.findall(r"'([^']*)'", current)
+            expected = set(column.init_choices()) | {GDT_ITMB_Maintainer.LEGACY}
+            if not current.startswith('enum(') or not set(old_choices) <= expected:
+                raise RuntimeError('Unexpected ITMB maintainer column; refusing to change its values')
+            if set(old_choices) != expected:
+                db.query(f'ALTER TABLE {name} MODIFY COLUMN {column.gdo_column_define()}')
 
     @classmethod
     def seed_local_inventory(cls, root, php, modules):
         origins = {(family, name): cls.repository_origin(root, php, family, name) for family, name in modules}
-        return cls.seed_inventory(
+        added = cls.seed_inventory(
             [*modules, *(('vanilla', name) for name in cls.STANDALONE)],
             lambda family, name: cls.repository_name(origins.get((family, name))) or cls.fallback_id(family, name),
             lambda family, name: cls.github_url(origins.get((family, name))),
         )
+        cls.split_legacy_maintainers()
+        return added
+
+    @classmethod
+    def split_legacy_maintainers(cls):
+        # Remaining legacy rows were not found in the local checkout scan.
+        for row in GDO_ITMB_Module.table().all('mod_maintainer=' +
+                                               GDO_ITMB_Module.quote(GDT_ITMB_Maintainer.LEGACY)):
+            row.save_val('mod_maintainer', cls.maintainer_for(row.gdo_val('mod_github_url'))
+                         or GDO_ITMB_Module.UNKNOWN_MAINTAINER)
 
     @staticmethod
     def fallback_id(family, name):
@@ -117,7 +150,7 @@ class InstallGDOMods:
     def maintainer_for(cls, url):
         if canonical := cls.github_url(url):
             owner = canonical.split('/')[3].casefold()
-            return cls.OWNER_TEAMS.get(owner, GDO_ITMB_Module.UNKNOWN_MAINTAINER)
+            return cls.OWNER_MAINTAINERS.get(owner, GDO_ITMB_Module.UNKNOWN_MAINTAINER)
         return None
 
     @classmethod

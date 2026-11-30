@@ -17,6 +17,8 @@ class MogwaiSeedTest(GDOTestCase):
         sink.save_config_val = AsyncMock()
         with patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='mogwai.mira-gpt.org'), \
              patch('gdo.gdo_website.InstallGDOMods.InstallGDOMods.now'), \
+             patch('gdo.gdo_website.InstallMiraAccount.InstallMiraAccount.now', new_callable=AsyncMock), \
+             patch('gdo.gdo_website.module_gdo_website.get_module', return_value=None), \
              patch('gdo.sink.module_sink.module_sink.instance', return_value=sink):
             await module_gdo_website().gdo_install()
         sink.get_config_val.assert_called_once_with('sink_hub_url')
@@ -28,6 +30,8 @@ class MogwaiSeedTest(GDOTestCase):
         sink.save_config_val = AsyncMock()
         with patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='mogwai.mira-gpt.org'), \
              patch('gdo.gdo_website.InstallGDOMods.InstallGDOMods.now'), \
+             patch('gdo.gdo_website.InstallMiraAccount.InstallMiraAccount.now', new_callable=AsyncMock), \
+             patch('gdo.gdo_website.module_gdo_website.get_module', return_value=None), \
              patch('gdo.sink.module_sink.module_sink.instance', return_value=sink):
             await module_gdo_website().gdo_install()
         sink.save_config_val.assert_not_awaited()
@@ -35,6 +39,21 @@ class MogwaiSeedTest(GDOTestCase):
     async def test_other_hosts_do_not_seed_sink(self):
         with patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='example.org'), \
              patch('gdo.gdo_website.InstallGDOMods.InstallGDOMods.now'), \
+             patch('gdo.gdo_website.module_gdo_website.get_module') as get_module, \
              patch('gdo.sink.module_sink.module_sink.instance') as instance:
             await module_gdo_website().gdo_install()
         instance.assert_not_called()
+        get_module.assert_not_called()
+
+    async def test_mogwai_seeds_existing_music_folder(self):
+        mira = Mock(save_config_val=AsyncMock())
+        with (patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='mogwai.mira-gpt.org'),
+              patch('gdo.gdo_website.InstallGDOMods.InstallGDOMods.now'),
+              patch('gdo.gdo_website.InstallMiraAccount.InstallMiraAccount.now', new_callable=AsyncMock),
+              patch('gdo.sink.module_sink.module_sink.instance'),
+              patch('gdo.gdo_website.module_gdo_website.get_module', return_value=mira) as get_module,
+              patch('gdo.gdo_website.module_gdo_website.Path.is_dir', side_effect=[True, False])):
+            await module_gdo_website().gdo_install()
+            await module_gdo_website().gdo_install()
+        self.assertEqual([('mira',), ('mira',)], [call.args for call in get_module.call_args_list])
+        mira.save_config_val.assert_awaited_once_with('mira_music_folder', '/home/gizmore/Music/')

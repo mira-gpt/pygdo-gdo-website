@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from gdo.base.Application import Application
 from gdo.base.GDO_Module import GDO_Module
 from gdo.base.GDO import GDO
 from gdo.base.GDT import GDT
 from gdo.ui.GDT_Link import GDT_Link
-from gdo.base.Util import module_enabled
+from gdo.base.Util import get_module, module_enabled
 from gdo.core.GDT_Decimal import GDT_Decimal
 from gdo.gdo_website.GDO_GDOMod import GDO_GDOMod
 from gdo.gdo_website.GDO_ITMB_Module import GDO_ITMB_Module
+from gdo.gdo_website.GDO_ITMB_UserLicenses import GDO_ITMB_UserLicenses
 
 from typing import TYPE_CHECKING
 
@@ -36,7 +39,11 @@ class module_gdo_website(GDO_Module):
         return []
 
     def gdo_classes(self) -> list[type[GDO]]:
-        return [GDO_GDOMod, GDO_ITMB_Module]
+        return [GDO_GDOMod, GDO_ITMB_Module, GDO_ITMB_UserLicenses]
+
+    def gdo_shop_after_payment_actions(self):
+        from gdo.gdo_website.LicenseAfterPayment import LicenseAfterPayment
+        return {'new_license': LicenseAfterPayment}
 
     async def gdo_install(self):
         from gdo.gdo_website.InstallGDOMods import InstallGDOMods
@@ -47,6 +54,9 @@ class module_gdo_website(GDO_Module):
             sink = module_sink.instance()
             if not sink.get_config_val('sink_hub_url'):
                 await sink.save_config_val('sink_hub_url', 'https://codegeex.dev')
+            music_folder = '/home/gizmore/Music/'
+            if (mira := get_module('mira')) and mira.is_enabled() and Path(music_folder).is_dir():
+                await mira.save_config_val('mira_music_folder', music_folder)
             await InstallMiraAccount.now()
 
     def gdo_module_config(self) -> list[GDT]:

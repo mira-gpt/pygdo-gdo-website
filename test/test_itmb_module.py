@@ -19,6 +19,10 @@ class ITMBModuleTest(TestCase):
         self.assertIn('COLLATE ascii_bin', fields['mod_id'].gdo_column_define())
         self.assertEqual({'phpgdo', 'pygdo', 'vanilla'}, set(fields['mod_family'].init_choices()))
         self.assertEqual({'py', 'php', 'js'}, set(fields['mod_code_lang'].init_choices()))
+        licenses = fields['mod_licenses']
+        self.assertFalse(licenses.is_not_null())
+        for value in ('PyGDO', 'MIT,BSD,GPL'):
+            self.assertEqual(value, licenses.val(value).get_val())
 
     def test_picker_resolves_string_ids_and_qualified_names(self):
         table = Mock()

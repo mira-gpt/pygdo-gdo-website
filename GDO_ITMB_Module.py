@@ -16,6 +16,7 @@ class GDO_ITMB_Module(GDO):
             GDT_Enum('mod_family').choices({name: name for name in ('phpgdo', 'pygdo', 'vanilla')}).not_null(),
             GDT_Enum('mod_code_lang').choices({name: name for name in ('py', 'php', 'js')}).not_null(),
             GDT_Url('mod_github_url').maxlen(256),
+            GDT_String('mod_licenses').maxlen(255),
         ]
 
     def name_column(self):

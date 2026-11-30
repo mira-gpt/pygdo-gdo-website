@@ -47,14 +47,40 @@ not remove catalog entries. For GitHub origins, it also fills empty
 are seeded explicitly as `vanilla`; MiraConnect has one row with `py` as its
 catalog language, though the repository also ships PHP and JavaScript clients.
 
+`mod_licenses` is optional comma-separated free text for display, for example
+`PyGDO` or `MIT,BSD,GPL`. An empty field means no license information has been
+recorded.
+
 `GDT_ITMB_Module` is an object selector backed by these rows; other tables can
 use it to store a reference to `mod_id`. The inventory is separate from the
 existing draft price catalog and does not grant a license.
+
+`GDO_ITMB_UserLicenses` stores assigned licenses separately, with an
+auto-incrementing `ulic_id`, a PyGDO user reference in `ulic_owner`, and an
+ITMB inventory reference in `ulic_itmb_module_id`. `ulic_valid_until` is an
+optional UTC expiry; a null value means a perpetual license.
+`ulic_order_item_id` is unique when set and records the source of a paid grant;
+manual grants can leave it empty.
+
+With Shop enabled, staff can configure a product through its
+`prod_after_paid` field, for example:
+
+```json
+{"action":"new_license","module":"pygdo.core","duration":null}
+```
+
+Use the inventory's qualified name (for example `phpgdo.Core` or
+`vanilla.mira-connect`) and `null` or a positive number of UTC days starting
+at fulfillment. The current license action requires quantity one. Verified
+payment grants one license to the order owner; a repeated capture does not
+grant a duplicate. Creating a license does not by itself enforce module access.
 
 On `mogwai.mira-gpt.org`, installing this module also installs shop, hub and
 sink. The install hook sets the sink hub URL to `https://codegeex.dev` only if
 it is empty. The sink worker key must be provisioned separately; no credential
 is seeded. Installation does not start a worker or provide the Dog handoff.
+If Mira is enabled and `/home/gizmore/Music/` exists, the Mogwai install hook
+sets it as `mira_music_folder`. Other hosts keep their own music folder.
 
 On Mogwai, the installer can also seed the `Mira` Web account with
 `mira@mira-gpt.org`. Put `[mira_web]` and a randomly generated `password`

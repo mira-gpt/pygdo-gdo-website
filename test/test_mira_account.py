@@ -11,6 +11,33 @@ class MiraAccountTest(IsolatedAsyncioTestCase):
         with patch('gdo.gdo_website.InstallMiraAccount.Application.config', return_value='example.org'):
             self.assertIsNone(await InstallMiraAccount.now(Path('/nonexistent')))
 
+    async def test_default_path_is_in_the_installers_home(self):
+        with (patch('gdo.gdo_website.InstallMiraAccount.Application.config',
+                    return_value=InstallMiraAccount.DOMAIN),
+              patch('gdo.gdo_website.InstallMiraAccount.pwd.getpwuid',
+                    return_value=Mock(pw_dir='/home/test-installer')),
+              patch.object(InstallMiraAccount, 'read_password', return_value=None) as read):
+            self.assertIsNone(await InstallMiraAccount.now())
+        read.assert_called_once_with(Path('/home/test-installer/.config/pygdo/mira-web.toml'))
+
+    async def test_unsafe_credentials_are_skipped_before_parsing(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'mira-web.toml'
+            path.touch()
+            path.chmod(0o640)
+            link = path.with_name('linked.toml')
+            link.symlink_to(path)
+            with (patch('gdo.gdo_website.InstallMiraAccount.Application.config',
+                        return_value=InstallMiraAccount.DOMAIN),
+                  patch('gdo.gdo_website.InstallMiraAccount.tomllib.load') as parse,
+                  patch('gdo.gdo_website.InstallMiraAccount.Logger.warning') as warn,
+                  patch('gdo.gdo_website.InstallMiraAccount.Web.get_server') as web):
+                self.assertIsNone(await InstallMiraAccount.now(path))
+                self.assertIsNone(await InstallMiraAccount.now(link))
+                parse.assert_not_called()
+                web.assert_not_called()
+                self.assertEqual(2, warn.call_count)
+
     async def test_seed_creates_once_and_does_not_reset_password(self):
         password = 'test-only-secret-not-for-production'
         settings = {}

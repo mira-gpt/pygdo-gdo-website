@@ -1,9 +1,11 @@
 import os
+import pwd
 import stat
 import tomllib
 from pathlib import Path
 
 from gdo.base.Application import Application
+from gdo.base.Logger import Logger
 from gdo.base.ModuleLoader import ModuleLoader
 from gdo.core.GDT_Password import GDT_Password
 from gdo.core.connector.Web import Web
@@ -15,25 +17,38 @@ class InstallMiraAccount:
     DOMAIN = 'mogwai.mira-gpt.org'
 
     @classmethod
-    async def now(cls, path: Path | None = None):
-        if Application.config('core.domain') != cls.DOMAIN:
-            return None
-        path = path if path is not None else Path(__file__).with_name('secrets.toml')
+    def read_password(cls, path: Path) -> str | None:
         try:
             fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         except FileNotFoundError:
             return None
-        with os.fdopen(fd, 'rb') as stream:
-            info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
-                raise RuntimeError('Mira seed requires a private secrets.toml owned by the installer.')
-            try:
+        except OSError:
+            Logger.warning('Mira account seed skipped: could not safely open mira-web.toml.')
+            return None
+        try:
+            with os.fdopen(fd, 'rb') as stream:
+                info = os.fstat(stream.fileno())
+                if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
+                    Logger.warning('Mira account seed skipped: mira-web.toml must be private and installer-owned.')
+                    return None
                 section = tomllib.load(stream).get('mira_web')
-            except (tomllib.TOMLDecodeError, UnicodeError):
-                raise RuntimeError('Invalid Mira seed secrets.toml.') from None
-            password = section.get('password') if isinstance(section, dict) else None
+        except (OSError, tomllib.TOMLDecodeError, UnicodeError):
+            Logger.warning('Mira account seed skipped: could not read valid TOML from mira-web.toml.')
+            return None
+        password = section.get('password') if isinstance(section, dict) else None
         if not isinstance(password, str) or not 24 <= len(password.encode()) <= 72:
-            raise RuntimeError('Mira seed requires a strong password in secrets.toml.')
+            Logger.warning('Mira account seed skipped: mira-web.toml requires a 24–72 byte password.')
+            return None
+        return password
+
+    @classmethod
+    async def now(cls, path: Path | None = None):
+        if Application.config('core.domain') != cls.DOMAIN:
+            return None
+        if path is None:
+            path = Path(pwd.getpwuid(os.geteuid()).pw_dir) / '.config/pygdo/mira-web.toml'
+        if not (password := cls.read_password(path)):
+            return None
 
         loader = ModuleLoader.instance()
         login, mail = loader.get_module('login'), loader.get_module('mail')

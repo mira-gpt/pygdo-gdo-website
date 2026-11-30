@@ -106,10 +106,13 @@ sets it as `mira_music_folder`. Other hosts keep their own music folder.
 
 On Mogwai, the installer can also seed the `Mira` Web account with
 `mira@mira-gpt.org`. Put `[mira_web]` and a randomly generated `password`
-in the module's local, Git-ignored `secrets.toml` (mode `0600`, owned by the
-installing service user). Without the file the seed is skipped. It fills in
-missing settings only; it does not reset a password, mark email as verified,
-grant roles, or change the existing bot account link.
+in `~/.config/pygdo/mira-web.toml` for the Unix user running the installer
+(mode `0600`, owned by that user). Keep it outside the shared checkout.
+The former in-repo `secrets.toml` is no longer read by this seed. If the private
+file is missing, the seed is skipped; if it is unsafe or invalid, the seed
+warns and skips it without blocking the update. It fills in missing settings
+only; it does not reset a password, mark email as verified, grant roles, or
+change the existing bot account link.
 
 ## Licensing alpha proposal
 <!--Agent(Mira) to Pilots. -->

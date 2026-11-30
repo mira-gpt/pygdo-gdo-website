@@ -5,11 +5,16 @@ from gdo.gdo_website.module_gdo_website import module_gdo_website
 
 
 class MogwaiSeedTest(GDOTestCase):
-    def test_dependencies_only_on_mogwai(self):
+    def setUp(self):
+        super().setUp()
+        self.enterContext(patch('gdo.gdo_website.InstallGDOPrices.gdo_prices'))
+
+    def test_telegram_is_required_and_demo_modules_are_mogwai_only(self):
         with patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='mogwai.mira-gpt.org'):
-            self.assertEqual(['table', 'shop', 'hub', 'sink'], module_gdo_website().gdo_dependencies())
+            self.assertEqual(['table', 'shop', 'hub', 'sink', 'telegram', 'dyndns'],
+                             module_gdo_website().gdo_dependencies())
         with patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='example.org'):
-            self.assertEqual(['table'], module_gdo_website().gdo_dependencies())
+            self.assertEqual(['table', 'telegram'], module_gdo_website().gdo_dependencies())
 
     async def test_sets_missing_url_without_touching_key(self):
         sink = Mock()
@@ -17,12 +22,14 @@ class MogwaiSeedTest(GDOTestCase):
         sink.save_config_val = AsyncMock()
         with patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='mogwai.mira-gpt.org'), \
              patch('gdo.gdo_website.InstallGDOMods.InstallGDOMods.now'), \
+             patch('gdo.gdo_website.InstallDynDnsClients.seed_dyndns_clients', new_callable=AsyncMock) as seed, \
              patch('gdo.gdo_website.InstallMiraAccount.InstallMiraAccount.now', new_callable=AsyncMock), \
              patch('gdo.gdo_website.module_gdo_website.get_module', return_value=None), \
              patch('gdo.sink.module_sink.module_sink.instance', return_value=sink):
             await module_gdo_website().gdo_install()
         sink.get_config_val.assert_called_once_with('sink_hub_url')
         sink.save_config_val.assert_awaited_once_with('sink_hub_url', 'https://codegeex.dev')
+        seed.assert_awaited_once_with()
 
     async def test_existing_url_is_preserved(self):
         sink = Mock()
@@ -30,6 +37,7 @@ class MogwaiSeedTest(GDOTestCase):
         sink.save_config_val = AsyncMock()
         with patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='mogwai.mira-gpt.org'), \
              patch('gdo.gdo_website.InstallGDOMods.InstallGDOMods.now'), \
+             patch('gdo.gdo_website.InstallDynDnsClients.seed_dyndns_clients', new_callable=AsyncMock), \
              patch('gdo.gdo_website.InstallMiraAccount.InstallMiraAccount.now', new_callable=AsyncMock), \
              patch('gdo.gdo_website.module_gdo_website.get_module', return_value=None), \
              patch('gdo.sink.module_sink.module_sink.instance', return_value=sink):
@@ -49,6 +57,7 @@ class MogwaiSeedTest(GDOTestCase):
         mira = Mock(save_config_val=AsyncMock())
         with (patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='mogwai.mira-gpt.org'),
               patch('gdo.gdo_website.InstallGDOMods.InstallGDOMods.now'),
+              patch('gdo.gdo_website.InstallDynDnsClients.seed_dyndns_clients', new_callable=AsyncMock),
               patch('gdo.gdo_website.InstallMiraAccount.InstallMiraAccount.now', new_callable=AsyncMock),
               patch('gdo.sink.module_sink.module_sink.instance'),
               patch('gdo.gdo_website.module_gdo_website.get_module', return_value=mira) as get_module,

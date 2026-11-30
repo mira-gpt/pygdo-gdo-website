@@ -35,8 +35,8 @@ class module_gdo_website(GDO_Module):
 
     def gdo_dependencies(self) -> list:
         if Application.config('core.domain') == 'mogwai.mira-gpt.org':
-            return ['table', 'shop', 'hub', 'sink']
-        return ['table']
+            return ['table', 'shop', 'hub', 'sink', 'telegram', 'dyndns']
+        return ['table', 'telegram']
 
     def gdo_classes(self) -> list[type[GDO]]:
         return [GDO_GDOMod, GDO_ITMB_Module, GDO_ITMB_UserLicenses]
@@ -51,6 +51,7 @@ class module_gdo_website(GDO_Module):
         InstallGDOMods.now()
         gdo_prices()
         if Application.config('core.domain') == 'mogwai.mira-gpt.org':
+            from gdo.gdo_website.InstallDynDnsClients import seed_dyndns_clients
             from gdo.gdo_website.InstallMiraAccount import InstallMiraAccount
             from gdo.sink.module_sink import module_sink
             sink = module_sink.instance()
@@ -59,6 +60,7 @@ class module_gdo_website(GDO_Module):
             music_folder = '/home/gizmore/Music/'
             if (mira := get_module('mira')) and mira.is_enabled() and Path(music_folder).is_dir():
                 await mira.save_config_val('mira_music_folder', music_folder)
+            await seed_dyndns_clients()
             await InstallMiraAccount.now()
 
     def gdo_module_config(self) -> list[GDT]:

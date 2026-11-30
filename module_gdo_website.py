@@ -80,7 +80,7 @@ class module_gdo_website(GDO_Module):
         self.add_css('css/pygdo-gdo_website.css')
 
     def gdo_init_sidebar(self, page: 'GDT_Page'):
-        page._left_bar.add_field(GDT_Link().href(self.href('overview')).text('module_gdo_website'))
+        page._title_bar.add_field(GDT_Link().href(self.href('overview')).text('module_gdo_website').icon(''))
         user = Application.get_current_user()
         if user and user.is_user() and user.is_authenticated():
             page._right_bar.add_field(GDT_Link('my_licenses').href(self.href('my_licenses'))

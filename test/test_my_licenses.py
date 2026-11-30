@@ -29,6 +29,18 @@ class MyLicensesTest(TestCase):
                     link = page._right_bar.add_field.call_args.args[0]
                     self.assertEqual('/gdo_website.my_licenses.html', link.get_href())
 
+    def test_gdo_overview_link_is_in_the_title_bar(self):
+        module = module_gdo_website()
+        page = MagicMock()
+        with (patch('gdo.base.Application.Application.get_current_user', return_value=None),
+              patch('gdo.gdo_website.module_gdo_website.module_enabled', return_value=True),
+              patch.object(module, 'href', return_value='/gdo_website.overview.html') as href):
+            module.gdo_init_sidebar(page)
+        href.assert_called_once_with('overview')
+        page._left_bar.add_field.assert_not_called()
+        page._title_bar.add_field.assert_called_once()
+        self.assertEqual('/gdo_website.overview.html', page._title_bar.add_field.call_args.args[0].get_href())
+
     def test_query_and_pagination_count_use_the_requesting_user(self):
         method = my_licenses()
         self.assertIsInstance(method, MethodQueryTable)

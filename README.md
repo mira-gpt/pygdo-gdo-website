@@ -42,8 +42,10 @@ scans `./gdo/` and `../phpgdo/GDO/` from the PyGDO checkout and inserts missing
 rows without overwriting or deleting existing ones. It takes the repository
 name from the local Git origin, falling back to the framework and module
 directory name for bundled modules. A missing checkout does
-not remove catalog entries. `vanilla` is available for standalone repositories
-but is not inferred from either framework tree.
+not remove catalog entries. For GitHub origins, it also fills empty
+`mod_github_url` values with canonical HTTPS links. Standalone repositories
+are seeded explicitly as `vanilla`; MiraConnect has one row with `py` as its
+catalog language, though the repository also ships PHP and JavaScript clients.
 
 `GDT_ITMB_Module` is an object selector backed by these rows; other tables can
 use it to store a reference to `mod_id`. The inventory is separate from the

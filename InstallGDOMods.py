@@ -15,6 +15,9 @@ class InstallGDOMods:
         'gdomod_yearly_price': '19.99',
         'gdomod_lifetime_price': '99.99',
     }
+    STANDALONE = {
+        'mira-connect': ('py', 'https://github.com/ChicoShi/mira-connect'),
+    }
 
     @staticmethod
     def discover(pygdo_root, phpgdo_root):
@@ -44,8 +47,17 @@ class InstallGDOMods:
         # A missing sibling PHP checkout is valid; no absent catalog entries are invented.
         php = root.parent / 'phpgdo'
         modules = cls.discover(root, php)
-        cls.seed_inventory(modules, lambda family, name: cls.repository_id(root, php, family, name))
+        cls.seed_local_inventory(root, php, modules)
         return cls.seed(modules)
+
+    @classmethod
+    def seed_local_inventory(cls, root, php, modules):
+        origins = {(family, name): cls.repository_origin(root, php, family, name) for family, name in modules}
+        return cls.seed_inventory(
+            [*modules, *(('vanilla', name) for name in cls.STANDALONE)],
+            lambda family, name: cls.repository_name(origins.get((family, name))) or cls.fallback_id(family, name),
+            lambda family, name: cls.github_url(origins.get((family, name))),
+        )
 
     @staticmethod
     def fallback_id(family, name):
@@ -53,6 +65,10 @@ class InstallGDOMods:
 
     @classmethod
     def repository_id(cls, pygdo_root, phpgdo_root, family, name):
+        return cls.repository_name(cls.repository_origin(pygdo_root, phpgdo_root, family, name)) or cls.fallback_id(family, name)
+
+    @staticmethod
+    def repository_origin(pygdo_root, phpgdo_root, family, name):
         root, modules_dir = (pygdo_root, 'gdo') if family == 'pygdo' else (phpgdo_root, 'GDO')
         directory = Path(root) if name.lower() == 'core' else Path(root) / modules_dir / name
         if (directory / '.git').exists():
@@ -63,31 +79,64 @@ class InstallGDOMods:
                     capture_output=True, text=True, check=False, timeout=2,
                 )
                 if result.returncode == 0:
-                    repo = result.stdout.strip().rstrip('/').rsplit('/', 1)[-1].removesuffix('.git')
-                    if re.fullmatch(r'[A-Za-z0-9_.-]{1,92}', repo):
-                        return repo
+                    return result.stdout.strip()
             except (OSError, subprocess.TimeoutExpired):
                 pass
-        return cls.fallback_id(family, name)
+        return None
+
+    @staticmethod
+    def repository_name(origin):
+        if origin:
+            repo = origin.rstrip('/').rsplit('/', 1)[-1].removesuffix('.git')
+            if re.fullmatch(r'[A-Za-z0-9_.-]{1,92}', repo):
+                return repo
+        return None
+
+    @staticmethod
+    def github_url(origin):
+        if not origin:
+            return None
+        match = re.fullmatch(
+            r'(?:https?://github\.com/|git@github\.com:|ssh://git@github\.com/)'
+            r'([A-Za-z0-9-]{1,39})/([A-Za-z0-9_.-]{1,100})/?',
+            origin, re.IGNORECASE,
+        )
+        if match:
+            owner, repo = match.groups()
+            repo = repo.removesuffix('.git')
+            if repo not in ('', '.', '..'):
+                return f'https://github.com/{owner}/{repo}'
+        return None
 
     @classmethod
-    def seed_inventory(cls, modules, repository_id=None):
+    def seed_inventory(cls, modules, repository_id=None, repository_url=None):
         table = GDO_ITMB_Module.table()
         languages = {'phpgdo': 'php', 'pygdo': 'py'}
         added = 0
         for family, name in modules:
-            if family not in languages or not re.fullmatch(r'[A-Za-z0-9_-]{1,96}', name):
+            if family == 'vanilla' and name in cls.STANDALONE:
+                lang, url = cls.STANDALONE[name]
+                repo = name
+            elif family in languages and re.fullmatch(r'[A-Za-z0-9_-]{1,96}', name):
+                lang = languages[family]
+                url = repository_url(family, name) if repository_url else None
+                repo = (repository_id or cls.fallback_id)(family, name)
+            else:
                 continue
             fqmn = f'{family}.{name}'
-            if table.get_by_vals({'mod_fqmn': fqmn}) is None:
-                repo = (repository_id or cls.fallback_id)(family, name)
-                if table.get_by_vals({'mod_id': repo}) is not None:
+            existing = table.get_by_vals({'mod_fqmn': fqmn})
+            if existing is None:
+                if family != 'vanilla' and table.get_by_vals({'mod_id': repo}) is not None:
                     repo = cls.fallback_id(family, name)
                 if table.get_by_vals({'mod_id': repo}) is not None:
                     raise ValueError(f'Conflicting ITMB repository ID for {fqmn}: {repo}')
-                GDO_ITMB_Module.blank({'mod_id': repo, 'mod_fqmn': fqmn, 'mod_family': family,
-                                       'mod_code_lang': languages[family]}).insert()
+                values = {'mod_id': repo, 'mod_fqmn': fqmn, 'mod_family': family, 'mod_code_lang': lang}
+                if url:
+                    values['mod_github_url'] = url
+                GDO_ITMB_Module.blank(values).insert()
                 added += 1
+            elif url and not existing.gdo_val('mod_github_url'):
+                existing.save_val('mod_github_url', url)
         return added
 
     @classmethod

@@ -1,6 +1,7 @@
 from gdo.base.GDO import GDO
 from gdo.core.GDT_Enum import GDT_Enum
 from gdo.core.GDT_String import GDT_String
+from gdo.net.GDT_Url import GDT_Url
 
 
 class GDO_ITMB_Module(GDO):
@@ -14,6 +15,7 @@ class GDO_ITMB_Module(GDO):
             .pattern(r'\A(?:phpgdo|pygdo|vanilla)\.[A-Za-z0-9_-]+\Z'),
             GDT_Enum('mod_family').choices({name: name for name in ('phpgdo', 'pygdo', 'vanilla')}).not_null(),
             GDT_Enum('mod_code_lang').choices({name: name for name in ('py', 'php', 'js')}).not_null(),
+            GDT_Url('mod_github_url').maxlen(256),
         ]
 
     def name_column(self):

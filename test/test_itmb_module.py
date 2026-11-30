@@ -58,3 +58,33 @@ class ITMBModuleTest(TestCase):
         blank.assert_called_once_with({'mod_id': 'phpgdo-itmb', 'mod_fqmn': 'phpgdo.ITMB',
                                        'mod_family': 'phpgdo', 'mod_code_lang': 'php'})
         blank.return_value.insert.assert_called_once()
+
+    def test_github_links_normalize_remote_urls(self):
+        for origin in ('https://github.com/ChicoShi/mira-connect',
+                       'git@github.com:ChicoShi/mira-connect.git',
+                       'ssh://git@github.com/ChicoShi/mira-connect.git'):
+            self.assertEqual('https://github.com/ChicoShi/mira-connect', InstallGDOMods.github_url(origin))
+        for origin in ('https://github.com.example.net/team/project', 'https://example.net/team/project',
+                       'https://user@example.net/github.com/team/project',
+                       'https://github.com/team/project?token=opaque'):
+            self.assertIsNone(InstallGDOMods.github_url(origin))
+
+    def test_seed_adds_standalone_and_only_backfills_missing_links(self):
+        table = Mock()
+        missing, existing = Mock(), Mock()
+        missing.gdo_val.return_value = None
+        existing.gdo_val.return_value = 'https://github.com/owner/curated'
+        rows = {'pygdo.missing': missing, 'pygdo.existing': existing}
+        table.get_by_vals.side_effect = lambda key: rows.get(key.get('mod_fqmn'))
+        with (patch.object(GDO_ITMB_Module, 'table', return_value=table),
+              patch.object(GDO_ITMB_Module, 'blank') as blank):
+            added = InstallGDOMods.seed_inventory(
+                [('pygdo', 'missing'), ('pygdo', 'existing'), ('vanilla', 'mira-connect')],
+                repository_url=lambda _family, name: f'https://github.com/team/{name}',
+            )
+        self.assertEqual(1, added)
+        missing.save_val.assert_called_once_with('mod_github_url', 'https://github.com/team/missing')
+        existing.save_val.assert_not_called()
+        blank.assert_called_once_with({'mod_id': 'mira-connect', 'mod_fqmn': 'vanilla.mira-connect',
+                                       'mod_family': 'vanilla', 'mod_code_lang': 'py',
+                                       'mod_github_url': 'https://github.com/ChicoShi/mira-connect'})

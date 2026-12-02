@@ -60,8 +60,19 @@ class module_gdo_website(GDO_Module):
             music_folder = '/home/gizmore/Music/'
             if (mira := get_module('mira')) and mira.is_enabled() and Path(music_folder).is_dir():
                 await mira.save_config_val('mira_music_folder', music_folder)
+            await self.seed_video_branding()
             await seed_dyndns_clients()
             await InstallMiraAccount.now()
+
+    async def seed_video_branding(self):
+        video = get_module('video')
+        if not video or not video.is_enabled():
+            return
+        old_logo = Path(video.file_path('img/itmb-logo.png')).absolute()
+        ambigram = str(Path(self.file_path('img/itmb-ambigram.png')).absolute())
+        for key in ('video_bg_image_url', 'video_overlay_image_url'):
+            if video.get_config_val(key) in (None, '', str(old_logo), old_logo.as_uri()):
+                await video.save_config_val(key, ambigram)
 
     def gdo_module_config(self) -> list[GDT]:
         return [GDT_Decimal('pygdo_all_lifetime_price').digits(11, 2).min(0).not_null().initial('9001')]

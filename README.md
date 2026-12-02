@@ -19,6 +19,11 @@ module supplies its own imprint link. The operator must review and maintain
 `tpl/impressum.html` before publishing. The general imprint and footer do
 not display the ITMB logo.
 
+On Mogwai, the install seed sets the bundled ITMB ambigram as the video
+background and desktop overlay image when Video is enabled and the image
+setting is empty or still points at Video's original bundled logo. Custom
+image paths are kept.
+
 See [LICENSE](LICENSE) for this module's license. Other modules have their own
 licenses.
 

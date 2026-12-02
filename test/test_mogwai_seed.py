@@ -1,10 +1,28 @@
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 
 from gdotest.TestUtil import GDOTestCase
 from gdo.gdo_website.module_gdo_website import module_gdo_website
 
 
 class MogwaiSeedTest(GDOTestCase):
+    async def test_video_branding_replaces_legacy_logo_only(self):
+        module = module_gdo_website()
+        old_logo = '/example/gdo/video/img/itmb-logo.png'
+        ambigram = '/example/gdo/gdo_website/img/itmb-ambigram.png'
+        for background, overlay, expected in (
+            (old_logo, 'file://' + old_logo, [call('video_bg_image_url', ambigram),
+                                             call('video_overlay_image_url', ambigram)]),
+            ('/example/custom.png', ambigram, []),
+        ):
+            video = Mock(save_config_val=AsyncMock(), file_path=Mock(return_value=old_logo))
+            video.get_config_val.side_effect = {
+                'video_bg_image_url': background, 'video_overlay_image_url': overlay,
+            }.__getitem__
+            with patch('gdo.gdo_website.module_gdo_website.get_module', return_value=video), \
+                    patch.object(module, 'file_path', return_value=ambigram):
+                await module.seed_video_branding()
+            self.assertEqual(expected, video.save_config_val.await_args_list)
+
     def setUp(self):
         super().setUp()
         self.enterContext(patch('gdo.gdo_website.InstallGDOPrices.gdo_prices'))
@@ -60,9 +78,10 @@ class MogwaiSeedTest(GDOTestCase):
               patch('gdo.gdo_website.InstallDynDnsClients.seed_dyndns_clients', new_callable=AsyncMock),
               patch('gdo.gdo_website.InstallMiraAccount.InstallMiraAccount.now', new_callable=AsyncMock),
               patch('gdo.sink.module_sink.module_sink.instance'),
-              patch('gdo.gdo_website.module_gdo_website.get_module', return_value=mira) as get_module,
+              patch('gdo.gdo_website.module_gdo_website.get_module',
+                    side_effect={'mira': mira, 'video': None}.__getitem__) as get_module,
               patch('gdo.gdo_website.module_gdo_website.Path.is_dir', side_effect=[True, False])):
             await module_gdo_website().gdo_install()
             await module_gdo_website().gdo_install()
-        self.assertEqual([('mira',), ('mira',)], [call.args for call in get_module.call_args_list])
+        self.assertEqual([('mira',), ('video',)] * 2, [item.args for item in get_module.call_args_list])
         mira.save_config_val.assert_awaited_once_with('mira_music_folder', '/home/gizmore/Music/')

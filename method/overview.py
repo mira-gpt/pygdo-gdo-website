@@ -1,4 +1,6 @@
 from gdo.base.Method import Method
+from gdo.base.Trans import t
+from gdo.base.Util import html
 from gdo.message.GDT_HTML import GDT_HTML
 
 
@@ -6,7 +8,7 @@ class overview(Method):
     """A public introduction to GDO."""
 
     def gdo_execute(self):
-        return GDT_HTML().html('''
+        return GDT_HTML().html(f'''
 <main class="gdo-home">
   <section class="gdo-hero" aria-labelledby="gdo-title">
     <div><p class="gdo-eyebrow"><span class="gdo-indicator"></span> THE GDO PROJECT</p>
@@ -31,6 +33,8 @@ class overview(Method):
       <article><span>02</span><h3>Reuse the same method</h3><p>Modules can expose the same operation on the web, in Bash or in chat. For example, you can save a quote from the local CLI even when the Dog chat bot is offline.</p></article>
       <article><span>03</span><h3>Use the systems you already have</h3><p>Connect IRC, Telegram or Discord, and use email where it fits. Each instance chooses what to connect and what to share.</p></article>
     </div>
+    <p class="gdo-lead"><strong>{html(t('gdo_website_agent_workflow_title'))}</strong> {html(t('gdo_website_agent_workflow'))}</p>
+    <p class="gdo-lead">{html(t('gdo_website_agent_teamwork'))}</p>
     <p class="gdo-lead"><strong>On Mogwai, <code>dev == prod</code>.</strong> Our live site serves from the same checkout we work in. That shortens the feedback loop, but a mistake can go live just as quickly. Small changes, quick checks, and a way back matter.</p>
   </section>
   <section class="gdo-section gdo-license"><div><p class="gdo-eyebrow">02 / WHAT’S NEXT</p><h2>Room to grow.</h2></div><div><p>We plan to offer licenses for various modules in the future. Details and availability will be announced when they are ready.</p><a class="gdo-secondary" href="https://github.com/gizmore/pygdo/tree/main/DOCS">Read the documentation ↗</a></div></section>

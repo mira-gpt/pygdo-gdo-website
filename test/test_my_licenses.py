@@ -39,7 +39,9 @@ class MyLicensesTest(TestCase):
         href.assert_called_once_with('overview')
         page._left_bar.add_field.assert_not_called()
         page._title_bar.add_field.assert_called_once()
-        self.assertEqual('/gdo_website.overview.html', page._title_bar.add_field.call_args.args[0].get_href())
+        brand = page._title_bar.add_field.call_args.args[0]
+        self.assertEqual('/gdo_website.overview.html', brand.get_href())
+        self.assertEqual('true', brand.get_attrs()['data-gdo-home'])
 
     def test_query_and_pagination_count_use_the_requesting_user(self):
         method = my_licenses()

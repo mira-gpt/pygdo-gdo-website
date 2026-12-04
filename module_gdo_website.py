@@ -105,9 +105,11 @@ class module_gdo_website(GDO_Module):
     def gdo_load_scripts(self, page: 'GDT_Page'):
         self.add_js('js/pygdo-gdo_website.js')
         self.add_css('css/pygdo-gdo_website.css')
+        self.add_css('css/gdo-titlebar.css')
 
     def gdo_init_sidebar(self, page: 'GDT_Page'):
-        page._title_bar.add_field(GDT_Link().href(self.href('overview')).text('module_gdo_website').icon(''))
+        page._title_bar.add_field(GDT_Link().href(self.href('overview')).text('module_gdo_website')
+                                  .icon('').attr('data-gdo-home', 'true'))
         user = Application.get_current_user()
         if user and user.is_user() and user.is_authenticated():
             page._right_bar.add_field(GDT_Link('my_licenses').href(self.href('my_licenses'))

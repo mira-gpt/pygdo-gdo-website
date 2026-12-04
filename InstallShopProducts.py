@@ -17,7 +17,9 @@ def seed_launchpanel():
         'product_long_description': (
             'New: pin apps and terminals, reorder them by dragging, and save window positions. '
             'Includes a source patch and build and installation instructions, not a prebuilt installer.\n\n'
-            'Built and GUI-tested on Xfce Panel 4.18.4 under X11. The patch applies cleanly to '
+            'Built and GUI-tested on Xfce Panel 4.18.4 under X11. Pin filtering was tested with three workspaces; '
+            'other multi-workspace setups have not been verified. '
+            'The patch applies cleanly to '
             '4.18.1–4.18.3, but those versions have not been built or tested. '
             '4.18.0 and 4.20.8 require changes to the patch.\n\n'
             f'This offer covers Xfce Panel versions up to {LAUNCHPANEL_MAX_VERSION} inclusive; '
@@ -33,7 +35,8 @@ def seed_launchpanel():
     product.set_translation('product_long_description', 'de', (
         'Neu: Apps und Terminals anheften, per Drag-and-drop sortieren und Fensterpositionen speichern. '
         'Sie erhalten einen Quellcode-Patch mit Bau- und Installationsanleitung, kein fertiges Installationspaket.\n\n'
-        'Gebaut und per GUI getestet mit Xfce Panel 4.18.4 unter X11. Auf 4.18.1–4.18.3 lässt sich '
+        'Gebaut und per GUI getestet mit Xfce Panel 4.18.4 unter X11. Der Pin-Filter wurde mit drei '
+        'Arbeitsflächen getestet; andere Mehr-Arbeitsflächen-Setups sind nicht geprüft. Auf 4.18.1–4.18.3 lässt sich '
         'der Patch sauber anwenden; Build und Funktion wurden dort nicht getestet. '
         'Für 4.18.0 und 4.20.8 muss der Patch angepasst werden.\n\n'
         f'Dieses Angebot gilt bis einschließlich Xfce Panel {LAUNCHPANEL_MAX_VERSION}, nicht für neuere '

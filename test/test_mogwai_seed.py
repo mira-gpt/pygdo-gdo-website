@@ -5,6 +5,25 @@ from gdo.gdo_website.module_gdo_website import module_gdo_website
 
 
 class MogwaiSeedTest(GDOTestCase):
+    async def test_favicon_seed_uses_module_api_and_preserves_a_custom_icon(self):
+        module = module_gdo_website()
+        favicon = Mock(save_config_val=AsyncMock(), file_path=Mock(return_value='/example/pygdo8.png'))
+        legacy = Mock()
+        legacy.gdo_val.return_value = module.MOGWAI_LEGACY_FAVICON_MD5
+        custom = Mock()
+        custom.gdo_val.return_value = 'a different image'
+        favicon.cfg_favicon_original.side_effect = [legacy, custom, None]
+        with patch('gdo.gdo_website.module_gdo_website.get_module', return_value=favicon) as get_module, \
+                patch('gdo.core.GDO_File.GDO_File.from_path') as from_path:
+            from_path.return_value.insert.return_value.get_id.return_value = '42'
+            await module.seed_website_favicon()
+            await module.seed_website_favicon()
+            await module.seed_website_favicon()
+        self.assertEqual([call('favicon')] * 3, get_module.call_args_list)
+        self.assertEqual([call('img/pygdo8.png')] * 2, favicon.file_path.call_args_list)
+        self.assertEqual([call('/example/pygdo8.png')] * 2, from_path.call_args_list)
+        self.assertEqual([call('favicon', '42')] * 2, favicon.save_config_val.await_args_list)
+
     async def test_video_branding_replaces_legacy_logo_only(self):
         module = module_gdo_website()
         old_logo = '/example/gdo/video/img/itmb-logo.png'
@@ -79,9 +98,9 @@ class MogwaiSeedTest(GDOTestCase):
               patch('gdo.gdo_website.InstallMiraAccount.InstallMiraAccount.now', new_callable=AsyncMock),
               patch('gdo.sink.module_sink.module_sink.instance'),
               patch('gdo.gdo_website.module_gdo_website.get_module',
-                    side_effect={'mira': mira, 'video': None}.__getitem__) as get_module,
+                    side_effect={'mira': mira, 'video': None, 'favicon': None}.__getitem__) as get_module,
               patch('gdo.gdo_website.module_gdo_website.Path.is_dir', side_effect=[True, False])):
             await module_gdo_website().gdo_install()
             await module_gdo_website().gdo_install()
-        self.assertEqual([('mira',), ('video',)] * 2, [item.args for item in get_module.call_args_list])
+        self.assertEqual([('mira',), ('favicon',), ('video',)] * 2, [item.args for item in get_module.call_args_list])
         mira.save_config_val.assert_awaited_once_with('mira_music_folder', '/home/gizmore/Music/')

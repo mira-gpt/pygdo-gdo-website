@@ -20,6 +20,8 @@ if TYPE_CHECKING:
 
 
 class module_gdo_website(GDO_Module):
+    # Identify the previous Mogwai favicon without replacing custom artwork.
+    MOGWAI_LEGACY_FAVICON_MD5 = 'e18c9dd1811d3c0cf062c6416233afa8'
 
     def gdo_is_site_module(self) -> bool:
         return True
@@ -60,9 +62,21 @@ class module_gdo_website(GDO_Module):
             music_folder = '/home/gizmore/Music/'
             if (mira := get_module('mira')) and mira.is_enabled() and Path(music_folder).is_dir():
                 await mira.save_config_val('mira_music_folder', music_folder)
+            await self.seed_website_favicon()
             await self.seed_video_branding()
             await seed_dyndns_clients()
             await InstallMiraAccount.now()
+
+    async def seed_website_favicon(self):
+        favicon = get_module('favicon')
+        if not favicon or not favicon.is_enabled():
+            return
+        current = favicon.cfg_favicon_original()
+        if current and current.gdo_val('file_hash') != self.MOGWAI_LEGACY_FAVICON_MD5:
+            return
+        from gdo.core.GDO_File import GDO_File
+        logo = GDO_File.from_path(favicon.file_path('img/pygdo8.png')).insert()
+        await favicon.save_config_val('favicon', logo.get_id())
 
     async def seed_video_branding(self):
         video = get_module('video')

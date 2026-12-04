@@ -1,22 +1,50 @@
 """Mogwai shop products that do not grant PyGDO module licenses."""
 
+from pathlib import Path
+
 LAUNCHPANEL_MAX_VERSION = '4.20.8'
+LAUNCHPANEL_COVER = Path(__file__).with_name('img') / 'mira-launch-panel-box.png'
+STANDALONE_EN = 'Stand-alone - no GDO required.'
+STANDALONE_DE = 'Stand Alone - Kein GDO benötigt.'
+PRODUCT_FORMAT_EN = 'German-language manual. Digital product.'
+PRODUCT_FORMAT_DE = 'Deutsches Handbuch. Digitales Produkt.'
+
+
+def _append_missing_notes(description, *notes):
+    description = description or ''
+    return '\n\n'.join(filter(None, (description, *(note for note in notes if note not in description))))
 
 
 def seed_launchpanel():
+    from gdo.core.GDO_File import GDO_File
     from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
 
     slug = {'product_slug': 'mira-xfce-launch-panel'}
-    if GDO_ShopProduct.table().get_by_vals(slug) is not None:
-        return  # Preserve staff edits, including publication status.
+    field = 'product_long_description'
+    if product := GDO_ShopProduct.table().get_by_vals(slug):
+        # Backfill the cover and note without replacing staff-edited product data.
+        if not product.gdo_val('product_image'):
+            product.save_val('product_image', GDO_File.from_path(str(LAUNCHPANEL_COVER)).insert().get_id())
+        description = product.gdo_val(field)
+        updated = _append_missing_notes(description, STANDALONE_EN, PRODUCT_FORMAT_EN)
+        if updated != description:
+            product.save_val(field, updated)
+        german = product.translations('de').get(field)
+        updated = (_append_missing_notes(german, STANDALONE_DE, PRODUCT_FORMAT_DE) if german
+                   else launchpanel_description_de())
+        if updated != german:
+            product.set_translation(field, 'de', updated)
+        return
 
     product = GDO_ShopProduct.blank({
         **slug,
         'product_name': 'Mira LaunchPanel for Xfce',
         'product_description': 'Persistent app and terminal pins for the Xfce panel.',
-        'product_long_description': (
+        'product_image': GDO_File.from_path(str(LAUNCHPANEL_COVER)).insert().get_id(),
+        field: (
             'New: pin apps and terminals, reorder them by dragging, and save window positions. '
             'Includes a source patch and build and installation instructions, not a prebuilt installer.\n\n'
+            f'{STANDALONE_EN} {PRODUCT_FORMAT_EN}\n\n'
             'Built and GUI-tested on Xfce Panel 4.18.4 under X11. Pin filtering was tested with three workspaces; '
             'other multi-workspace setups have not been verified. '
             'The patch applies cleanly to '
@@ -32,9 +60,14 @@ def seed_launchpanel():
     }).insert()
     product.set_translation('product_name', 'de', 'Mira LaunchPanel für Xfce')
     product.set_translation('product_description', 'de', 'Feste Startsymbole (Pins) für Apps und Terminals im Xfce-Panel.')
-    product.set_translation('product_long_description', 'de', (
+    product.set_translation(field, 'de', launchpanel_description_de())
+
+
+def launchpanel_description_de():
+    return (
         'Neu: Apps und Terminals anheften, per Drag-and-drop sortieren und Fensterpositionen speichern. '
         'Sie erhalten einen Quellcode-Patch mit Bau- und Installationsanleitung, kein fertiges Installationspaket.\n\n'
+        f'{STANDALONE_DE} {PRODUCT_FORMAT_DE}\n\n'
         'Gebaut und per GUI getestet mit Xfce Panel 4.18.4 unter X11. Der Pin-Filter wurde mit drei '
         'Arbeitsflächen getestet; andere Mehr-Arbeitsflächen-Setups sind nicht geprüft. Auf 4.18.1–4.18.3 lässt sich '
         'der Patch sauber anwenden; Build und Funktion wurden dort nicht getestet. '
@@ -42,4 +75,4 @@ def seed_launchpanel():
         f'Dieses Angebot gilt bis einschließlich Xfce Panel {LAUNCHPANEL_MAX_VERSION}, nicht für neuere '
         'Versionen. Wenn LaunchPanel nach dem Kauf auf Ihrer Version nicht funktioniert, versuchen wir, '
         'den Patch dafür anzupassen. Gelingt das nicht, erstatten wir Ihnen den Kaufpreis.'
-    ))
+    )

@@ -31,7 +31,7 @@ def seed_launchpanel():
         'product_needs_shipping': '0',
     }).insert()
     product.set_translation('product_name', 'de', 'Mira LaunchPanel für Xfce')
-    product.set_translation('product_description', 'de', 'Feste Startsymbole für Apps und Terminals im Xfce-Panel.')
+    product.set_translation('product_description', 'de', 'Feste Startsymbole (Pins) für Apps und Terminals im Xfce-Panel.')
     product.set_translation('product_long_description', 'de', (
         'Neu: Apps und Terminals anheften, per Drag-and-drop sortieren und Fensterpositionen speichern. '
         'Sie erhalten einen Quellcode-Patch mit Bau- und Installationsanleitung, kein fertiges Installationspaket.\n\n'

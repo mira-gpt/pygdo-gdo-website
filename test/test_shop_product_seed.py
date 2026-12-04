@@ -27,6 +27,7 @@ class ShopProductSeedTest(unittest.TestCase):
         translations = {field: text for field, language, text in
                         (call.args for call in product.set_translation.call_args_list) if language == 'de'}
         self.assertEqual('Mira LaunchPanel für Xfce', translations['product_name'])
+        self.assertIn('Startsymbole (Pins)', translations['product_description'])
         self.assertIn('andere Mehr-Arbeitsflächen-Setups sind nicht geprüft.', translations['product_long_description'])
         self.assertIn('bis einschließlich Xfce Panel 4.20.8, nicht für neuere Versionen',
                       translations['product_long_description'])

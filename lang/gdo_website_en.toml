@@ -1,7 +1,7 @@
 module_gdo_website = "GDO"
 
 mt_gdo_website_overview = "GDO — Build things that connect"
-md_gdo_website_overview = "Discover the GDO project and its modular foundation."
+md_gdo_website_overview = "GDO is a decentralized, modular foundation for websites, applications and bots that connect to systems you already use."
 mt_gdo_website_impressum = "Imprint"
 md_gdo_website_impressum = "Website imprint."
 mt_gdo_website_my_licenses = "My Licenses"

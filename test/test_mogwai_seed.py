@@ -45,6 +45,7 @@ class MogwaiSeedTest(GDOTestCase):
     def setUp(self):
         super().setUp()
         self.enterContext(patch('gdo.gdo_website.InstallGDOPrices.gdo_prices'))
+        self.seed_launchpanel = self.enterContext(patch('gdo.gdo_website.InstallShopProducts.seed_launchpanel'))
 
     def test_telegram_is_required_and_demo_modules_are_mogwai_only(self):
         with patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='mogwai.mira-gpt.org'):
@@ -67,6 +68,7 @@ class MogwaiSeedTest(GDOTestCase):
         sink.get_config_val.assert_called_once_with('sink_hub_url')
         sink.save_config_val.assert_awaited_once_with('sink_hub_url', 'https://codegeex.dev')
         seed.assert_awaited_once_with()
+        self.seed_launchpanel.assert_called_once_with()
 
     async def test_existing_url_is_preserved(self):
         sink = Mock()
@@ -89,6 +91,7 @@ class MogwaiSeedTest(GDOTestCase):
             await module_gdo_website().gdo_install()
         instance.assert_not_called()
         get_module.assert_not_called()
+        self.seed_launchpanel.assert_not_called()
 
     async def test_mogwai_seeds_existing_music_folder(self):
         mira = Mock(save_config_val=AsyncMock())

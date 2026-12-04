@@ -24,6 +24,10 @@ background and desktop overlay image when Video is enabled and the image
 setting is empty or still points at Video's original bundled logo. Custom
 image paths are kept.
 
+The Mogwai install also seeds Mira LaunchPanel for Xfce as an unpublished
+digital shop product at EUR 3.49 with German and English copy. Reinstalling
+leaves an existing product untouched. Set up delivery before publishing it.
+
 See [LICENSE](LICENSE) for this module's license. Other modules have their own
 licenses.
 

@@ -8,6 +8,8 @@ STANDALONE_EN = 'Stand-alone - no GDO required.'
 STANDALONE_DE = 'Stand Alone - Kein GDO benötigt.'
 PRODUCT_FORMAT_EN = 'German-language manual. Digital product.'
 PRODUCT_FORMAT_DE = 'Deutsches Handbuch. Digitales Produkt.'
+DRAG_AND_DROP_EN = 'Reorder pins with drag and drop in the new Xfce4 LaunchPanel.'
+DRAG_AND_DROP_DE = 'Xfce4 Drag and Drop für unser neues Xfce4 launch panel.'
 
 
 def _append_missing_notes(description, *notes):
@@ -26,11 +28,11 @@ def seed_launchpanel():
         if not product.gdo_val('product_image'):
             product.save_val('product_image', GDO_File.from_path(str(LAUNCHPANEL_COVER)).insert().get_id())
         description = product.gdo_val(field)
-        updated = _append_missing_notes(description, STANDALONE_EN, PRODUCT_FORMAT_EN)
+        updated = _append_missing_notes(description, STANDALONE_EN, PRODUCT_FORMAT_EN, DRAG_AND_DROP_EN)
         if updated != description:
             product.save_val(field, updated)
         german = product.translations('de').get(field)
-        updated = (_append_missing_notes(german, STANDALONE_DE, PRODUCT_FORMAT_DE) if german
+        updated = (_append_missing_notes(german, STANDALONE_DE, PRODUCT_FORMAT_DE, DRAG_AND_DROP_DE) if german
                    else launchpanel_description_de())
         if updated != german:
             product.set_translation(field, 'de', updated)
@@ -42,7 +44,8 @@ def seed_launchpanel():
         'product_description': 'Persistent app and terminal pins for the Xfce panel.',
         'product_image': GDO_File.from_path(str(LAUNCHPANEL_COVER)).insert().get_id(),
         field: (
-            'New: pin apps and terminals, reorder them by dragging, and save window positions. '
+            f'{DRAG_AND_DROP_EN}\n\n'
+            'Pin apps and terminals and save window positions. '
             'Includes a source patch and build and installation instructions, not a prebuilt installer.\n\n'
             f'{STANDALONE_EN} {PRODUCT_FORMAT_EN}\n\n'
             'Built and GUI-tested on Xfce Panel 4.18.4 under X11. Pin filtering was tested with three workspaces; '
@@ -65,7 +68,8 @@ def seed_launchpanel():
 
 def launchpanel_description_de():
     return (
-        'Neu: Apps und Terminals anheften, per Drag-and-drop sortieren und Fensterpositionen speichern. '
+        f'{DRAG_AND_DROP_DE}\n\n'
+        'Apps und Terminals anheften und Fensterpositionen speichern. '
         'Sie erhalten einen Quellcode-Patch mit Bau- und Installationsanleitung, kein fertiges Installationspaket.\n\n'
         f'{STANDALONE_DE} {PRODUCT_FORMAT_DE}\n\n'
         'Gebaut und per GUI getestet mit Xfce Panel 4.18.4 unter X11. Der Pin-Filter wurde mit drei '

@@ -3,7 +3,8 @@ from unittest.mock import patch
 
 from gdo.core.GDO_File import GDO_File
 from gdo.gdo_website.InstallShopProducts import (
-    LAUNCHPANEL_COVER, PRODUCT_FORMAT_DE, PRODUCT_FORMAT_EN, STANDALONE_DE, STANDALONE_EN, seed_launchpanel,
+    DRAG_AND_DROP_DE, DRAG_AND_DROP_EN, LAUNCHPANEL_COVER, PRODUCT_FORMAT_DE, PRODUCT_FORMAT_EN,
+    STANDALONE_DE, STANDALONE_EN, seed_launchpanel,
 )
 from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
 
@@ -43,6 +44,8 @@ class ShopProductSeedTest(unittest.TestCase):
         self.assertIn(PRODUCT_FORMAT_EN, values['product_long_description'])
         self.assertIn(STANDALONE_DE, translations['product_long_description'])
         self.assertIn(PRODUCT_FORMAT_DE, translations['product_long_description'])
+        self.assertIn(DRAG_AND_DROP_EN, values['product_long_description'])
+        self.assertIn(DRAG_AND_DROP_DE, translations['product_long_description'])
         self.assertNotIn('github.com', values['product_long_description'] + translations['product_long_description'])
         product.save_val.assert_not_called()
 
@@ -65,7 +68,9 @@ class ShopProductSeedTest(unittest.TestCase):
         blank.assert_not_called()
         cover.assert_called_once()
         self.assertEqual({'product_image': '42', field:
-                          f'Custom English description.\n\n{STANDALONE_EN}\n\n{PRODUCT_FORMAT_EN}'}, values)
-        self.assertEqual({field: f'Eigene deutsche Beschreibung.\n\n{STANDALONE_DE}\n\n{PRODUCT_FORMAT_DE}'}, german)
+                          f'Custom English description.\n\n{STANDALONE_EN}\n\n{PRODUCT_FORMAT_EN}\n\n{DRAG_AND_DROP_EN}'},
+                         values)
+        self.assertEqual({field: f'Eigene deutsche Beschreibung.\n\n{STANDALONE_DE}\n\n{PRODUCT_FORMAT_DE}\n\n{DRAG_AND_DROP_DE}'},
+                         german)
         self.assertEqual(2, product.save_val.call_count)
         product.set_translation.assert_called_once()

@@ -39,4 +39,8 @@ class ImpressumTest(GDOTestCase):
         path = Path(__file__).resolve().parents[1] / 'tpl' / 'impressum.html'
         markup = path.read_text()
         self.assertIn('<h1>Impressum</h1>', markup)
+        operator, credit = markup.split('</address>', 1)
+        self.assertNotIn('Mitentwickelt von Mira', operator)
+        self.assertIn("include('gdo_website', 'impressum_credit.html', {})", credit)
+        self.assertIn('Mitentwickelt von Mira', path.with_name('impressum_credit.html').read_text())
         self.assertNotIn('<img', markup)

@@ -69,7 +69,13 @@ class module_gdo_website(GDO_Module):
             from gdo.slogans.GDO_Slogan import GDO_Slogan
             seed_launchpanel()
             seed_software_products()
-            GDO_Slogan.seed('mogwai-software-today', 'So geht Software heute')
+            for key, text in (
+                ('mogwai-software-today', 'So geht Software heute'),
+                ('mogwai-office-ready', 'Das ganze Office stets parat.'),
+                ('mogwai-more-than-half', 'Nie wieder nur die halbe Miete.'),
+                ('mogwai-recode-in-gdo', "Let's recode it in GDO"),
+            ):
+                GDO_Slogan.seed(key, text)
             sink = module_sink.instance()
             if not sink.get_config_val('sink_hub_url'):
                 await sink.save_config_val('sink_hub_url', 'https://codegeex.dev')

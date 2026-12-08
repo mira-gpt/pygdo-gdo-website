@@ -71,7 +71,12 @@ class MogwaiSeedTest(GDOTestCase):
         sink.save_config_val.assert_awaited_once_with('sink_hub_url', 'https://codegeex.dev')
         seed.assert_awaited_once_with()
         self.seed_launchpanel.assert_called_once_with()
-        self.seed_slogan.assert_called_once_with('mogwai-software-today', 'So geht Software heute')
+        self.assertEqual([
+            call('mogwai-software-today', 'So geht Software heute'),
+            call('mogwai-office-ready', 'Das ganze Office stets parat.'),
+            call('mogwai-more-than-half', 'Nie wieder nur die halbe Miete.'),
+            call('mogwai-recode-in-gdo', "Let's recode it in GDO"),
+        ], self.seed_slogan.call_args_list)
 
     async def test_existing_url_is_preserved(self):
         sink = Mock()

@@ -10,7 +10,7 @@ PRODUCT_FORMAT_EN = 'German-language manual. Digital product.'
 PRODUCT_FORMAT_DE = 'Deutsches Handbuch. Digitales Produkt.'
 DRAG_AND_DROP_EN = 'Reorder pins with drag and drop in the new Xfce4 LaunchPanel.'
 DRAG_AND_DROP_DE = 'Xfce4 Drag and Drop für unser neues Xfce4 launch panel.'
-PREPROCESSOR_PRODUCTS = (
+SOFTWARE_PRODUCTS = (
     (
         'pypp',
         'pypp — Python Preprocessor',
@@ -39,14 +39,42 @@ PREPROCESSOR_PRODUCTS = (
         'Das Tool ist Open Source (MIT). Der Kauf unterstützt die Entwicklung und ist keine Voraussetzung für die Nutzung.',
         'https://github.com/gizmore/php-preprocessor',
     ),
+    (
+        'yabfdbg',
+        'yabfdbg — Brainfuck Debugger',
+        'Step through Brainfuck programs, set breakpoints, and watch the memory tape.',
+        'Inspect how each instruction moves the pointer and changes the tape. Set breakpoints to stop at the '
+        'part of the program you want to understand. This is a GTKmm desktop app written in C++. '
+        'The tool is open source (MIT); buying this item supports its development and is not required to use it.',
+        'yabfdbg — Debugger für Brainfuck',
+        'Brainfuck-Programme Schritt für Schritt ausführen und das Speicherband beobachten.',
+        'Sieh nach, wie einzelne Befehle den Zeiger bewegen und das Speicherband verändern. Setze Haltepunkte, '
+        'um gezielt an der interessanten Stelle anzuhalten. Die GTKmm-Desktop-App ist in C++ geschrieben. '
+        'Das Tool ist Open Source (MIT). Der Kauf unterstützt die Entwicklung und ist keine Voraussetzung für die Nutzung.',
+        'https://github.com/gizmore/yabfdbg',
+    ),
+    (
+        'jpk',
+        'JPK — Java Pocket Knife',
+        'A desktop workbench for text conversions, regular expressions, and macros.',
+        'Paste text into JPK, convert it between formats such as plain text and Base64, or transform it '
+        'with regular expressions. Save repeated sequences as macros. The tool is open source (MIT); '
+        'buying this item supports its development and is not required to use it.',
+        'JPK — Java Pocket Knife',
+        'Text konvertieren, mit regulären Ausdrücken bearbeiten und Abläufe als Makros speichern.',
+        'Füge Text ein, konvertiere ihn zum Beispiel zwischen Klartext und Base64 oder bearbeite ihn mit '
+        'regulären Ausdrücken. Wiederkehrende Abläufe kannst du als Makros speichern. '
+        'Das Tool ist Open Source (MIT). Der Kauf unterstützt die Entwicklung und ist keine Voraussetzung für die Nutzung.',
+        'https://github.com/gizmore/JPK',
+    ),
 )
 
 
-def seed_preprocessors():
+def seed_software_products():
     from gdo.core.GDO_File import GDO_File
     from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
 
-    for slug, title, summary, description, title_de, summary_de, description_de, repo in PREPROCESSOR_PRODUCTS:
+    for slug, title, summary, description, title_de, summary_de, description_de, repo in SOFTWARE_PRODUCTS:
         key = {'product_slug': slug}
         product = GDO_ShopProduct.table().get_by_vals(key)
         if product is not None and product.gdo_val('product_image'):

@@ -37,8 +37,17 @@ class module_gdo_website(GDO_Module):
 
     def gdo_dependencies(self) -> list:
         if Application.config('core.domain') == 'mogwai.mira-gpt.org':
-            return ['table', 'shop', 'hub', 'sink', 'telegram', 'dyndns']
-        return ['table', 'telegram']
+            return [
+                'admin', 'avatar', 'birthday', 'blackjack', 'botgaming', 'bridge', 'connect',
+                'contact', 'counter', 'diary', 'discord', 'downloads', 'dyndns', 'fun', 'git',
+                'google_search', 'greetings', 'hashcrack', 'hub', 'hydra_server', 'icon_fa',
+                'irc_spider', 'jehova', 'jingle', 'licenses', 'logs', 'lup_connector', 'macro',
+                'maps', 'math', 'memedize', 'mira_challs', 'mira_remember', 'online', 'oracle',
+                'payment_admin', 'payment_credits', 'payment_paypal', 'payment_stripe', 'perf',
+                'pm', 'poll', 'quote', 'radio', 'rss', 'scum', 'shadowdogs', 'shop', 'sip',
+                'slack', 'slapwarz', 'snapvid', 'telegram', 'uncles', 'websocket', 'youtube', 'zen',
+            ]
+        return ['table', 'telegram', 'downloads']
 
     def gdo_classes(self) -> list[type[GDO]]:
         return [GDO_GDOMod, GDO_ITMB_Module, GDO_ITMB_UserLicenses]

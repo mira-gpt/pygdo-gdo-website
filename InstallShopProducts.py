@@ -10,6 +10,68 @@ PRODUCT_FORMAT_EN = 'German-language manual. Digital product.'
 PRODUCT_FORMAT_DE = 'Deutsches Handbuch. Digitales Produkt.'
 DRAG_AND_DROP_EN = 'Reorder pins with drag and drop in the new Xfce4 LaunchPanel.'
 DRAG_AND_DROP_DE = 'Xfce4 Drag and Drop für unser neues Xfce4 launch panel.'
+PREPROCESSOR_PRODUCTS = (
+    (
+        'pypp',
+        'pypp — Python Preprocessor',
+        'Keep your debug code in source and out of the production build.',
+        'Mark debug counters, timing probes, or whole debug blocks with pypp comments. '
+        'Run pypp on a build copy to strip the marked code without changing your development source. '
+        'The tool is open source (MIT); buying this item supports its development and is not required to use it.',
+        'pypp — Präprozessor für Python',
+        'Debug-Code im Quellcode behalten, aber nicht mit ausliefern.',
+        'Markiere Debug-Zähler, Zeitmessungen oder ganze Debug-Blöcke mit pypp-Kommentaren. '
+        'Lass pypp auf einer Build-Kopie laufen, damit die markierten Stellen nur dort entfernt werden. '
+        'Das Tool ist Open Source (MIT). Der Kauf unterstützt die Entwicklung und ist keine Voraussetzung für die Nutzung.',
+        'https://github.com/gizmore/pypp',
+    ),
+    (
+        'php-preprocessor',
+        'PP — PHP Preprocessor',
+        'Build leaner PHP releases from the same source you debug.',
+        'Use #PP# annotations to strip debug lines and blocks from your release build, or keep marked lines '
+        'only on Linux or Windows. PP can run from the command line or be called from PHP. '
+        'The tool is open source (MIT); buying this item supports its development and is not required to use it.',
+        'PP — Präprozessor für PHP',
+        'Schlankere PHP-Releases aus demselben Quellcode, den du zum Debuggen nutzt.',
+        'Mit #PP#-Markierungen entfernst du Debug-Zeilen und -Blöcke aus dem Release-Build oder behältst '
+        'markierte Zeilen nur unter Linux oder Windows. PP läuft auf der Kommandozeile und lässt sich aus PHP aufrufen. '
+        'Das Tool ist Open Source (MIT). Der Kauf unterstützt die Entwicklung und ist keine Voraussetzung für die Nutzung.',
+        'https://github.com/gizmore/php-preprocessor',
+    ),
+)
+
+
+def seed_preprocessors():
+    from gdo.core.GDO_File import GDO_File
+    from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
+
+    for slug, title, summary, description, title_de, summary_de, description_de, repo in PREPROCESSOR_PRODUCTS:
+        key = {'product_slug': slug}
+        product = GDO_ShopProduct.table().get_by_vals(key)
+        if product is not None and product.gdo_val('product_image'):
+            continue
+        cover = Path(__file__).with_name('img') / f'{slug}-shop-box.png'
+        if product is not None:
+            if cover.is_file():
+                product.save_val('product_image', GDO_File.from_path(str(cover)).insert().get_id())
+            continue
+
+        values = {
+            **key,
+            'product_name': title,
+            'product_description': summary,
+            'product_long_description': f'{description}\n\nGitHub: {repo}',
+            'product_price': '0.99',
+            'product_published': '0',
+            'product_needs_shipping': '0',
+        }
+        if cover.is_file():
+            values['product_image'] = GDO_File.from_path(str(cover)).insert().get_id()
+        product = GDO_ShopProduct.blank(values).insert()
+        product.set_translation('product_name', 'de', title_de)
+        product.set_translation('product_description', 'de', summary_de)
+        product.set_translation('product_long_description', 'de', f'{description_de}\n\nGitHub: {repo}')
 
 
 def _append_missing_notes(description, *notes):

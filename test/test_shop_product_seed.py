@@ -4,12 +4,47 @@ from unittest.mock import patch
 from gdo.core.GDO_File import GDO_File
 from gdo.gdo_website.InstallShopProducts import (
     DRAG_AND_DROP_DE, DRAG_AND_DROP_EN, LAUNCHPANEL_COVER, PRODUCT_FORMAT_DE, PRODUCT_FORMAT_EN,
-    STANDALONE_DE, STANDALONE_EN, seed_launchpanel,
+    STANDALONE_DE, STANDALONE_EN, seed_launchpanel, seed_preprocessors,
 )
 from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
 
 
 class ShopProductSeedTest(unittest.TestCase):
+    def test_preprocessors_are_localized_digital_drafts_with_covers(self):
+        with (patch.object(GDO_ShopProduct, 'table') as table,
+              patch.object(GDO_ShopProduct, 'blank') as blank,
+              patch.object(GDO_File, 'from_path') as cover):
+            table.return_value.get_by_vals.return_value = None
+            cover.return_value.insert.return_value.get_id.side_effect = ['42', '43']
+            seed_preprocessors()
+
+        values = [call.args[0] for call in blank.call_args_list]
+        self.assertEqual(['pypp', 'php-preprocessor'], [row['product_slug'] for row in values])
+        self.assertEqual(['42', '43'], [row['product_image'] for row in values])
+        self.assertEqual(['pypp-shop-box.png', 'php-preprocessor-shop-box.png'],
+                         [call.args[0].rsplit('/', 1)[-1] for call in cover.call_args_list])
+        for row in values:
+            self.assertEqual(('0.99', '0', '0'), (row['product_price'], row['product_published'],
+                                                 row['product_needs_shipping']))
+            self.assertIn('open source (MIT)', row['product_long_description'])
+            self.assertIn('GitHub: https://github.com/gizmore/', row['product_long_description'])
+            self.assertNotIn('prod_after_paid', row)
+        translations = blank.return_value.insert.return_value.set_translation
+        translations.assert_any_call('product_name', 'de', 'pypp — Präprozessor für Python')
+        translations.assert_any_call('product_name', 'de', 'PP — Präprozessor für PHP')
+
+    def test_preprocessor_reinstall_preserves_existing_products_and_covers(self):
+        with (patch.object(GDO_ShopProduct, 'table') as table,
+              patch.object(GDO_ShopProduct, 'blank') as blank,
+              patch.object(GDO_File, 'from_path') as cover):
+            product = table.return_value.get_by_vals.return_value
+            product.gdo_val.return_value = '42'
+            seed_preprocessors()
+        blank.assert_not_called()
+        cover.assert_not_called()
+        product.save_val.assert_not_called()
+        product.set_translation.assert_not_called()
+
     def test_seed_inserts_a_localized_digital_draft(self):
         with (patch.object(GDO_ShopProduct, 'table') as table,
               patch.object(GDO_ShopProduct, 'blank') as blank,

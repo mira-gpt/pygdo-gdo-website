@@ -64,9 +64,10 @@ class module_gdo_website(GDO_Module):
         if Application.config('core.domain') == 'mogwai.mira-gpt.org':
             from gdo.gdo_website.InstallDynDnsClients import seed_dyndns_clients
             from gdo.gdo_website.InstallMiraAccount import InstallMiraAccount
-            from gdo.gdo_website.InstallShopProducts import seed_launchpanel
+            from gdo.gdo_website.InstallShopProducts import seed_launchpanel, seed_preprocessors
             from gdo.sink.module_sink import module_sink
             seed_launchpanel()
+            seed_preprocessors()
             sink = module_sink.instance()
             if not sink.get_config_val('sink_hub_url'):
                 await sink.save_config_val('sink_hub_url', 'https://codegeex.dev')

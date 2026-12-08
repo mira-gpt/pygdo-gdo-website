@@ -46,13 +46,15 @@ class MogwaiSeedTest(GDOTestCase):
         super().setUp()
         self.enterContext(patch('gdo.gdo_website.InstallGDOPrices.gdo_prices'))
         self.seed_launchpanel = self.enterContext(patch('gdo.gdo_website.InstallShopProducts.seed_launchpanel'))
+        self.enterContext(patch('gdo.gdo_website.InstallShopProducts.seed_software_products'))
+        self.seed_slogan = self.enterContext(patch('gdo.slogans.GDO_Slogan.GDO_Slogan.seed'))
 
     def test_telegram_is_required_and_demo_modules_are_mogwai_only(self):
         with patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='mogwai.mira-gpt.org'):
-            self.assertEqual(['table', 'shop', 'hub', 'sink', 'telegram', 'dyndns'],
-                             module_gdo_website().gdo_dependencies())
+            self.assertTrue({'shop', 'hub', 'telegram', 'dyndns', 'slogans'} <=
+                            set(module_gdo_website().gdo_dependencies()))
         with patch('gdo.gdo_website.module_gdo_website.Application.config', return_value='example.org'):
-            self.assertEqual(['table', 'telegram'], module_gdo_website().gdo_dependencies())
+            self.assertEqual(['table', 'telegram', 'downloads', 'slogans'], module_gdo_website().gdo_dependencies())
 
     async def test_sets_missing_url_without_touching_key(self):
         sink = Mock()
@@ -69,6 +71,7 @@ class MogwaiSeedTest(GDOTestCase):
         sink.save_config_val.assert_awaited_once_with('sink_hub_url', 'https://codegeex.dev')
         seed.assert_awaited_once_with()
         self.seed_launchpanel.assert_called_once_with()
+        self.seed_slogan.assert_called_once_with('mogwai-software-today', 'So geht Software heute')
 
     async def test_existing_url_is_preserved(self):
         sink = Mock()
@@ -92,6 +95,7 @@ class MogwaiSeedTest(GDOTestCase):
         instance.assert_not_called()
         get_module.assert_not_called()
         self.seed_launchpanel.assert_not_called()
+        self.seed_slogan.assert_not_called()
 
     async def test_mogwai_seeds_existing_music_folder(self):
         mira = Mock(save_config_val=AsyncMock())

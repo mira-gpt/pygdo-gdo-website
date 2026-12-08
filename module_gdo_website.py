@@ -45,9 +45,9 @@ class module_gdo_website(GDO_Module):
                 'maps', 'math', 'memedize', 'mira_challs', 'mira_remember', 'online', 'oracle',
                 'payment_admin', 'payment_credits', 'payment_paypal', 'payment_stripe', 'perf',
                 'pm', 'poll', 'quote', 'radio', 'rss', 'scum', 'shadowdogs', 'shop', 'sip',
-                'slack', 'slapwarz', 'snapvid', 'telegram', 'uncles', 'websocket', 'youtube', 'zen',
+                'slack', 'slapwarz', 'slogans', 'snapvid', 'telegram', 'uncles', 'websocket', 'youtube', 'zen',
             ]
-        return ['table', 'telegram', 'downloads']
+        return ['table', 'telegram', 'downloads', 'slogans']
 
     def gdo_classes(self) -> list[type[GDO]]:
         return [GDO_GDOMod, GDO_ITMB_Module, GDO_ITMB_UserLicenses]
@@ -66,8 +66,10 @@ class module_gdo_website(GDO_Module):
             from gdo.gdo_website.InstallMiraAccount import InstallMiraAccount
             from gdo.gdo_website.InstallShopProducts import seed_launchpanel, seed_software_products
             from gdo.sink.module_sink import module_sink
+            from gdo.slogans.GDO_Slogan import GDO_Slogan
             seed_launchpanel()
             seed_software_products()
+            GDO_Slogan.seed('mogwai-software-today', 'So geht Software heute')
             sink = module_sink.instance()
             if not sink.get_config_val('sink_hub_url'):
                 await sink.save_config_val('sink_hub_url', 'https://codegeex.dev')

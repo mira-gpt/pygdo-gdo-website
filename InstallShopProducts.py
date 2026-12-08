@@ -10,6 +10,7 @@ PRODUCT_FORMAT_EN = 'German-language manual. Digital product.'
 PRODUCT_FORMAT_DE = 'Deutsches Handbuch. Digitales Produkt.'
 DRAG_AND_DROP_EN = 'Reorder pins with drag and drop in the new Xfce4 LaunchPanel.'
 DRAG_AND_DROP_DE = 'Xfce4 Drag and Drop für unser neues Xfce4 launch panel.'
+PUBLISHED_SOFTWARE_PRODUCTS = frozenset({'jpk', 'yabfdbg'})
 SOFTWARE_PRODUCTS = (
     (
         'pypp',
@@ -91,7 +92,7 @@ def seed_software_products():
             'product_description': summary,
             'product_long_description': f'{description}\n\nGitHub: {repo}',
             'product_price': '0.99',
-            'product_published': '0',
+            'product_published': '1' if slug in PUBLISHED_SOFTWARE_PRODUCTS else '0',
             'product_needs_shipping': '0',
         }
         if cover.is_file():

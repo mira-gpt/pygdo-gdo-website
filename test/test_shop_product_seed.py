@@ -10,7 +10,7 @@ from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
 
 
 class ShopProductSeedTest(unittest.TestCase):
-    def test_software_products_are_localized_digital_drafts_with_covers(self):
+    def test_software_products_are_localized_digital_items_with_covers(self):
         with (patch.object(GDO_ShopProduct, 'table') as table,
               patch.object(GDO_ShopProduct, 'blank') as blank,
               patch.object(GDO_File, 'from_path') as cover):
@@ -21,11 +21,11 @@ class ShopProductSeedTest(unittest.TestCase):
         values = [call.args[0] for call in blank.call_args_list]
         self.assertEqual(['pypp', 'php-preprocessor', 'yabfdbg', 'jpk'], [row['product_slug'] for row in values])
         self.assertEqual(['42', '43', '44', '45'], [row['product_image'] for row in values])
+        self.assertEqual(['0', '0', '1', '1'], [row['product_published'] for row in values])
         self.assertEqual(['pypp-shop-box.png', 'php-preprocessor-shop-box.png', 'yabfdbg-shop-box.png', 'jpk-shop-box.png'],
                          [call.args[0].rsplit('/', 1)[-1] for call in cover.call_args_list])
         for row in values:
-            self.assertEqual(('0.99', '0', '0'), (row['product_price'], row['product_published'],
-                                                 row['product_needs_shipping']))
+            self.assertEqual(('0.99', '0'), (row['product_price'], row['product_needs_shipping']))
             self.assertIn('open source (MIT)', row['product_long_description'])
             self.assertIn('GitHub: https://github.com/gizmore/', row['product_long_description'])
             self.assertNotIn('prod_after_paid', row)

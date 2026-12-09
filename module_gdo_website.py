@@ -40,7 +40,7 @@ class module_gdo_website(GDO_Module):
             return [
                 'admin', 'avatar', 'birthday', 'blackjack', 'botgaming', 'bridge', 'connect',
                 'contact', 'counter', 'diary', 'discord', 'donations', 'downloads', 'dyndns', 'fun', 'git',
-                'google_search', 'greetings', 'hashcrack', 'hub', 'hydra_server', 'icon_fa',
+                'google_search', 'greetings', 'hub', 'hydra_server', 'icon_fa',
                 'irc_spider', 'jehova', 'jingle', 'licenses', 'logs', 'lup_connector', 'macro',
                 'maps', 'math', 'memedize', 'mira_challs', 'mira_remember', 'online', 'oracle',
                 'payment_admin', 'payment_credits', 'payment_paypal', 'payment_stripe', 'perf',

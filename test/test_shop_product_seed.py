@@ -1,10 +1,10 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from gdo.core.GDO_File import GDO_File
 from gdo.gdo_website.InstallShopProducts import (
     DRAG_AND_DROP_DE, DRAG_AND_DROP_EN, LAUNCHPANEL_COVER, PRODUCT_FORMAT_DE, PRODUCT_FORMAT_EN,
-    STANDALONE_DE, STANDALONE_EN, seed_launchpanel, seed_software_products,
+    STANDALONE_DE, STANDALONE_EN, ELEVENDBG_FULFILMENT, seed_launchpanel, seed_software_products,
 )
 from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
 
@@ -15,37 +15,97 @@ class ShopProductSeedTest(unittest.TestCase):
               patch.object(GDO_ShopProduct, 'blank') as blank,
               patch.object(GDO_File, 'from_path') as cover):
             table.return_value.get_by_vals.return_value = None
-            cover.return_value.insert.return_value.get_id.side_effect = ['42', '43', '44', '45']
+            cover.return_value.insert.return_value.get_id.side_effect = ['42', '43', '44', '45', '46']
             seed_software_products()
 
         values = [call.args[0] for call in blank.call_args_list]
-        self.assertEqual(['pypp', 'php-preprocessor', 'yabfdbg', 'jpk'], [row['product_slug'] for row in values])
-        self.assertEqual(['42', '43', '44', '45'], [row['product_image'] for row in values])
-        self.assertEqual(['0', '0', '1', '1'], [row['product_published'] for row in values])
-        self.assertEqual(['pypp-shop-box.png', 'php-preprocessor-shop-box.png', 'yabfdbg-shop-box.png', 'jpk-shop-box.png'],
+        self.assertEqual(['pypp', 'php-preprocessor', 'yabfdbg', 'jpk', '11dbg'], [row['product_slug'] for row in values])
+        self.assertEqual(['42', '43', '44', '45', '46'], [row['product_image'] for row in values])
+        self.assertEqual(['0', '0', '1', '1', '1'], [row['product_published'] for row in values])
+        self.assertEqual(['pypp-shop-box.png', 'php-preprocessor-shop-box.png', 'yabfdbg-shop-box.png', 'jpk-shop-box.png',
+                          '11dbg-shop-box.png'],
                          [call.args[0].rsplit('/', 1)[-1] for call in cover.call_args_list])
         for row in values:
-            self.assertEqual(('0.99', '0'), (row['product_price'], row['product_needs_shipping']))
+            self.assertEqual('0', row['product_needs_shipping'])
+        for row in values[:-1]:
+            self.assertNotIn('prod_after_paid', row)
+            self.assertEqual('0.99', row['product_price'])
             self.assertIn('open source (MIT)', row['product_long_description'])
             self.assertIn('GitHub: https://github.com/gizmore/', row['product_long_description'])
-            self.assertNotIn('prod_after_paid', row)
+        debugger = values[-1]
+        self.assertEqual('the next SoftICE', debugger['product_name'])
+        self.assertEqual('119.00', debugger['product_price'])
+        self.assertEqual(ELEVENDBG_FULFILMENT, debugger['prod_after_paid'])
+        self.assertIn('GitHub: https://github.com/mira-gpt/mira-elevendbg', debugger['product_long_description'])
+        self.assertIn('trace multithreaded programs', debugger['product_long_description'])
+        self.assertIn('guest paused at CPU reset (power-on)', debugger['product_long_description'])
+        self.assertNotIn('open source (MIT)', debugger['product_long_description'])
         translations = blank.return_value.insert.return_value.set_translation
         translations.assert_any_call('product_name', 'de', 'pypp — Präprozessor für Python')
         translations.assert_any_call('product_name', 'de', 'PP — Präprozessor für PHP')
         translations.assert_any_call('product_name', 'de', 'yabfdbg — Debugger für Brainfuck')
         translations.assert_any_call('product_name', 'de', 'JPK — Java Pocket Knife')
+        translations.assert_any_call('product_name', 'de', 'the next SoftICE')
+        _, _, german = translations.call_args.args
+        self.assertIn('Trace von Multithread-Anwendungen', german)
+        self.assertIn('QEMU-Gast mit Halt am CPU-Reset direkt beim Einschalten', german)
 
     def test_software_reinstall_preserves_existing_products_and_covers(self):
         with (patch.object(GDO_ShopProduct, 'table') as table,
               patch.object(GDO_ShopProduct, 'blank') as blank,
               patch.object(GDO_File, 'from_path') as cover):
-            product = table.return_value.get_by_vals.return_value
+            product = Mock()
             product.gdo_val.return_value = '42'
+            debugger = Mock()
+            debugger.gdo_val.side_effect = {
+                'product_image': 'existing-cover',
+                'product_name': '11dbg — x86-64 Debugger',
+                'product_long_description': 'Old English description.',
+            }.get
+            debugger.translations.return_value = {}
+            table.return_value.get_by_vals.side_effect = lambda key: debugger if key['product_slug'] == '11dbg' else product
             seed_software_products()
         blank.assert_not_called()
         cover.assert_not_called()
         product.save_val.assert_not_called()
         product.set_translation.assert_not_called()
+        self.assertEqual({'product_name', 'product_long_description'},
+                         {call.args[0] for call in debugger.save_val.call_args_list
+                          if call.args[0] != 'prod_after_paid'})
+
+    def test_existing_11dbg_copy_is_refreshed_in_both_languages_once(self):
+        long_field = 'product_long_description'
+        english = {'product_image': '42', 'product_price': '119.00',
+                   'product_name': '11dbg — x86-64 Debugger', long_field: 'Old English copy.'}
+        german = {'product_name': '11dbg — x86-64-Debugger', long_field: 'Alter deutscher Text.'}
+        debugger = Mock()
+        debugger.gdo_val.side_effect = english.get
+        debugger.gdo_value.side_effect = lambda field: ({'action': 'elevendbg_license'}
+                                                       if english.get(field) == ELEVENDBG_FULFILMENT else None)
+        debugger.save_val.side_effect = english.__setitem__
+        debugger.translations.return_value = german
+        debugger.set_translation.side_effect = lambda field, _language, text: german.__setitem__(field, text)
+        other = Mock()
+        other.gdo_val.return_value = 'other-cover'
+        with (patch.object(GDO_ShopProduct, 'table') as table,
+              patch.object(GDO_ShopProduct, 'blank') as blank,
+              patch.object(GDO_File, 'from_path') as cover):
+            table.return_value.get_by_vals.side_effect = lambda key: debugger if key['product_slug'] == '11dbg' else other
+            seed_software_products()
+            seed_software_products()
+        self.assertEqual('the next SoftICE', english['product_name'])
+        self.assertEqual('the next SoftICE', german['product_name'])
+        self.assertIn('trace multithreaded programs', english[long_field])
+        self.assertIn('CPU reset (power-on)', english[long_field])
+        self.assertIn('Trace von Multithread-Anwendungen', german[long_field])
+        self.assertIn('CPU-Reset direkt beim Einschalten', german[long_field])
+        self.assertEqual('119.00', english['product_price'])
+        self.assertEqual('42', english['product_image'])
+        self.assertEqual(ELEVENDBG_FULFILMENT, english['prod_after_paid'])
+        self.assertEqual(3, debugger.save_val.call_count)
+        self.assertEqual(2, debugger.set_translation.call_count)
+        blank.assert_not_called()
+        cover.assert_not_called()
 
     def test_seed_inserts_a_localized_digital_draft(self):
         with (patch.object(GDO_ShopProduct, 'table') as table,

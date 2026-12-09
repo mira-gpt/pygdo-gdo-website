@@ -31,6 +31,7 @@ class LicenseCheckoutTest(GDOTestCase):
     @skipUnless(os.environ.get('SHOP_MYSQL_TEMP_TEST') == '1', 'requires isolated MySQL test config')
     async def test_verified_digital_checkout_grants_original_license_exactly_once(self):
         from gdo.base.ModuleLoader import ModuleLoader
+        from gdo.billing.GDO_Invoice import GDO_Invoice
         from gdo.payment.GDO_Order import GDO_Order
         from gdo.shop.CartService import CartService
         from gdo.shop.CheckoutService import CheckoutService
@@ -57,7 +58,7 @@ class LicenseCheckoutTest(GDOTestCase):
         create = db.query
         models = (GDO_ITMB_Module, GDO_ITMB_UserLicenses, GDO_ShopProduct, GDO_ShopCart,
                   GDO_ShopCartItem, GDO_ShopCheckout, GDO_ShopOrderItem, GDO_ShopPaymentException,
-                  GDO_ShopReservation, GDO_Order)
+                  GDO_ShopReservation, GDO_Order, GDO_Invoice)
         with patch.object(db, 'query', side_effect=lambda sql: create(
                 sql.replace('CREATE TABLE IF NOT EXISTS ', 'CREATE TEMPORARY TABLE ', 1))):
             for model in models:
@@ -76,13 +77,16 @@ class LicenseCheckoutTest(GDOTestCase):
         payer.get_id.return_value = '12345'
         payer.get_lang_iso.return_value = 'en'
         shop = module_shop()
-        details = {'billing_country': 'DE', 'customer_type': 'private'}
+        details = {'billing_country': 'DE', 'customer_type': 'private',
+                   'billing_name': 'Test Buyer', 'billing_address': 'Test address'}
         now = datetime.now(timezone.utc)
         rules = [{'id': '1', 'rate': '19', 'effective_from': '2020-01-01', 'product_category': 'standard'}]
         order_value = GDO_Order.gdo_value
         with (patch.object(ModuleLoader.instance(), 'enabled', return_value=[shop, module_gdo_website()]),
               patch.object(module_shop, 'instance', return_value=shop),
               patch.object(shop, 'get_config_val', side_effect={'shop_seller_registration': 'DE123'}.get),
+              patch('gdo.billing.InvoiceService.InvoiceService.issuer',
+                    return_value={'name': 'Test Seller', 'address': 'Test address'}),
               patch('gdo.shop.CheckoutService.TaxApi.stored_rules', return_value=rules),
               patch.object(GDO_Order, 'gdo_value', lambda order, key:
                            payer if key == 'order_user' else order_value(order, key))):

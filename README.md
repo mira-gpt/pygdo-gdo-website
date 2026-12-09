@@ -106,6 +106,24 @@ at fulfillment. The current license action requires quantity one. Verified
 payment grants one license to the order owner; a repeated capture does not
 grant a duplicate. Creating a license does not by itself enforce module access.
 
+### ElevenDBG activation on Mogwai
+
+The 11dbg product's install seed sets `{"action":"elevendbg_license"}` as its
+shop fulfillment action. A verified live payment for one copy creates one
+grant. Only the buyer sees **11dbg License** in the right sidebar. The buyer
+can bind that purchase to one host code and release version, then download
+the same `YOUR_LICENSE.nf0` again at any time. There is no self-service reset;
+the buyer must contact support for a different host.
+
+Run the module installation to create the activation table and update the
+product before accepting orders. Orders snapshot the fulfillment action;
+previously paid orders without the action need a verified support grant.
+Configure `ELEVENDBG_SIGNING_KEY_FILE` only in Dog's environment, with the
+owned `0600` Ed25519 PEM, and configure the matching version and salt in
+Mira's `mira_11dbg_keys`. The HTTPS form queues signing; Dog again checks
+the purchase owner and paid status, then stores the signature under a row
+lock. Do not mount or pass the private key to the web worker.
+
 On `mogwai.mira-gpt.org`, installing this module also installs shop, hub and
 sink. The install hook sets the sink hub URL to `https://codegeex.dev` only if
 it is empty. The sink worker key must be provisioned separately; no credential

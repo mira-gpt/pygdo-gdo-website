@@ -10,7 +10,9 @@ PRODUCT_FORMAT_EN = 'German-language manual. Digital product.'
 PRODUCT_FORMAT_DE = 'Deutsches Handbuch. Digitales Produkt.'
 DRAG_AND_DROP_EN = 'Reorder pins with drag and drop in the new Xfce4 LaunchPanel.'
 DRAG_AND_DROP_DE = 'Xfce4 Drag and Drop für unser neues Xfce4 launch panel.'
-PUBLISHED_SOFTWARE_PRODUCTS = frozenset({'jpk', 'yabfdbg'})
+PUBLISHED_SOFTWARE_PRODUCTS = frozenset({'jpk', 'yabfdbg', '11dbg'})
+SOFTWARE_PRODUCT_PRICES = {'11dbg': '119.00'}
+ELEVENDBG_FULFILMENT = '{"action":"elevendbg_license"}'
 SOFTWARE_PRODUCTS = (
     (
         'pypp',
@@ -68,6 +70,22 @@ SOFTWARE_PRODUCTS = (
         'Das Tool ist Open Source (MIT). Der Kauf unterstützt die Entwicklung und ist keine Voraussetzung für die Nutzung.',
         'https://github.com/gizmore/JPK',
     ),
+    (
+        '11dbg',
+        'the next SoftICE',
+        'Step through native Linux programs and inspect registers, memory, and the stack.',
+        '11dbg (ElevenDBG) is a GTK debugger for Linux x86-64. Set breakpoints, follow control flow in the '
+        'disassembly, and trace multithreaded programs by single-stepping ready threads in turn. Start a QEMU '
+        'guest paused at CPU reset (power-on), before the first firmware instruction runs, to debug from the '
+        'reset vector. The carton is the cover image; this is a digital product.',
+        'the next SoftICE',
+        'Linux-Programme schrittweise ausführen und Register, Speicher und Stack untersuchen.',
+        '11dbg (ElevenDBG) ist ein GTK-Debugger für Linux x86-64. Setze Haltepunkte und verfolge den Programmfluss '
+        'im Disassembly. Beim Trace von Multithread-Anwendungen führt der Debugger ausführbare Threads reihum im '
+        'Einzelschritt aus. Starte einen QEMU-Gast mit Halt am CPU-Reset direkt beim Einschalten und debugge ab '
+        'dem Reset-Vektor, noch vor der ersten Firmware-Instruktion. Der Karton ist das Titelbild; das Produkt ist digital.',
+        'https://github.com/mira-gpt/mira-elevendbg',
+    ),
 )
 
 
@@ -78,29 +96,44 @@ def seed_software_products():
     for slug, title, summary, description, title_de, summary_de, description_de, repo in SOFTWARE_PRODUCTS:
         key = {'product_slug': slug}
         product = GDO_ShopProduct.table().get_by_vals(key)
-        if product is not None and product.gdo_val('product_image'):
-            continue
         cover = Path(__file__).with_name('img') / f'{slug}-shop-box.png'
+        long_description = f'{description}\n\nGitHub: {repo}'
+        long_description_de = f'{description_de}\n\nGitHub: {repo}'
         if product is not None:
-            if cover.is_file():
+            if not product.gdo_val('product_image') and cover.is_file():
                 product.save_val('product_image', GDO_File.from_path(str(cover)).insert().get_id())
+            if slug == '11dbg':
+                # Refresh this listing's copy without touching price, stock, or publication.
+                if product.gdo_value('prod_after_paid') != {'action': 'elevendbg_license'}:
+                    product.save_val('prod_after_paid', ELEVENDBG_FULFILMENT)
+                german = product.translations('de')
+                for field, english, translated in (
+                    ('product_name', title, title_de),
+                    ('product_long_description', long_description, long_description_de),
+                ):
+                    if product.gdo_val(field) != english:
+                        product.save_val(field, english)
+                    if german.get(field) != translated:
+                        product.set_translation(field, 'de', translated)
             continue
 
         values = {
             **key,
             'product_name': title,
             'product_description': summary,
-            'product_long_description': f'{description}\n\nGitHub: {repo}',
-            'product_price': '0.99',
+            'product_long_description': long_description,
+            'product_price': SOFTWARE_PRODUCT_PRICES.get(slug, '0.99'),
             'product_published': '1' if slug in PUBLISHED_SOFTWARE_PRODUCTS else '0',
             'product_needs_shipping': '0',
         }
         if cover.is_file():
             values['product_image'] = GDO_File.from_path(str(cover)).insert().get_id()
+        if slug == '11dbg':
+            values['prod_after_paid'] = ELEVENDBG_FULFILMENT
         product = GDO_ShopProduct.blank(values).insert()
         product.set_translation('product_name', 'de', title_de)
         product.set_translation('product_description', 'de', summary_de)
-        product.set_translation('product_long_description', 'de', f'{description_de}\n\nGitHub: {repo}')
+        product.set_translation('product_long_description', 'de', long_description_de)
 
 
 def _append_missing_notes(description, *notes):

@@ -10,6 +10,7 @@ from gdo.ui.GDT_Link import GDT_Link
 from gdo.base.Util import get_module, module_enabled
 from gdo.core.GDT_Decimal import GDT_Decimal
 from gdo.gdo_website.GDO_GDOMod import GDO_GDOMod
+from gdo.gdo_website.GDO_ElevenDBGLicense import GDO_ElevenDBGLicense
 from gdo.gdo_website.GDO_ITMB_Module import GDO_ITMB_Module
 from gdo.gdo_website.GDO_ITMB_UserLicenses import GDO_ITMB_UserLicenses
 
@@ -50,11 +51,12 @@ class module_gdo_website(GDO_Module):
         return ['table', 'telegram', 'downloads', 'slogans']
 
     def gdo_classes(self) -> list[type[GDO]]:
-        return [GDO_GDOMod, GDO_ITMB_Module, GDO_ITMB_UserLicenses]
+        return [GDO_GDOMod, GDO_ITMB_Module, GDO_ITMB_UserLicenses, GDO_ElevenDBGLicense]
 
     def gdo_shop_after_payment_actions(self):
         from gdo.gdo_website.LicenseAfterPayment import LicenseAfterPayment
-        return {'new_license': LicenseAfterPayment}
+        from gdo.gdo_website.ElevenDBGAfterPayment import ElevenDBGAfterPayment
+        return {'new_license': LicenseAfterPayment, ElevenDBGAfterPayment.ACTION: ElevenDBGAfterPayment}
 
     async def gdo_install(self):
         from gdo.gdo_website.InstallGDOMods import InstallGDOMods
@@ -132,6 +134,11 @@ class module_gdo_website(GDO_Module):
         if user and user.is_user() and user.is_authenticated():
             page._right_bar.add_field(GDT_Link('my_licenses').href(self.href('my_licenses'))
                                       .text('mt_gdo_website_my_licenses'))
+            if (Application.is_tls() and Application.config('core.domain') == 'mogwai.mira-gpt.org' and module_enabled('shop')
+                    and GDO_ElevenDBGLicense.is_installed()
+                    and GDO_ElevenDBGLicense.owned(user.get_id()).first().exec().fetch_object() is not None):
+                page._right_bar.add_field(GDT_Link('elevendbg').href(self.href('elevendbg'))
+                                          .text('mt_gdo_website_elevendbg'))
         if not module_enabled('dog_website'):
             page._bottom_bar.add_field(GDT_Link('impressum').href(self.href('impressum'))
                                        .text('mt_gdo_website_impressum').icon('info'))

@@ -47,6 +47,7 @@ class MogwaiSeedTest(GDOTestCase):
         self.enterContext(patch('gdo.gdo_website.InstallGDOPrices.gdo_prices'))
         self.seed_launchpanel = self.enterContext(patch('gdo.gdo_website.InstallShopProducts.seed_launchpanel'))
         self.enterContext(patch('gdo.gdo_website.InstallShopProducts.seed_software_products'))
+        self.seed_mira_inside = self.enterContext(patch('gdo.gdo_website.InstallShopProducts.seed_mira_inside'))
         self.seed_slogan = self.enterContext(patch('gdo.slogans.GDO_Slogan.GDO_Slogan.seed'))
 
     def test_telegram_is_required_and_demo_modules_are_mogwai_only(self):
@@ -71,6 +72,7 @@ class MogwaiSeedTest(GDOTestCase):
         sink.save_config_val.assert_awaited_once_with('sink_hub_url', 'https://codegeex.dev')
         seed.assert_awaited_once_with()
         self.seed_launchpanel.assert_called_once_with()
+        self.seed_mira_inside.assert_called_once_with()
         self.assertEqual([
             call('mogwai-software-today', 'So geht Software heute'),
             call('mogwai-office-ready', 'Das ganze Office stets parat.'),
@@ -100,6 +102,7 @@ class MogwaiSeedTest(GDOTestCase):
         instance.assert_not_called()
         get_module.assert_not_called()
         self.seed_launchpanel.assert_not_called()
+        self.seed_mira_inside.assert_not_called()
         self.seed_slogan.assert_not_called()
 
     async def test_mogwai_seeds_existing_music_folder(self):

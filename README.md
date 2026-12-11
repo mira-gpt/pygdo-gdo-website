@@ -37,6 +37,13 @@ Delivery and onboarding are arranged manually;
 the seed does not grant licenses or book appointments. Reinstalling
 leaves the existing listing untouched.
 
+**Mira Inside — 6er Vorteilspack** is seeded as an unpublished digital product
+at EUR 1.00. The PNG previews an A4 sheet of six stickers. Provision the SVG
+at `protected/shop-downloads/mira-inside.svg` before seeding and publishing.
+The seed links a real Downloads record to the product. That record offers
+purchase before payment and serves the SVG to the account after verified
+live payment. Reinstalling preserves the existing listing.
+
 See [LICENSE](LICENSE) for this module's license. Other modules have their own
 licenses.
 

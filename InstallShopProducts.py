@@ -5,6 +5,7 @@ from pathlib import Path
 LAUNCHPANEL_MAX_VERSION = '4.20.8'
 LAUNCHPANEL_COVER = Path(__file__).with_name('img') / 'mira-launch-panel-box.png'
 MIRA_BOT_COVER = Path(__file__).with_name('img') / 'mira-python-bot-shop-box.png'
+MIRA_INSIDE_PREVIEW = Path(__file__).with_name('img') / 'mira-inside-sticker.png'
 PYGDO_BOT_PRICE = '1337.64'
 STANDALONE_EN = 'Stand-alone - no GDO required.'
 STANDALONE_DE = 'Stand Alone - Kein GDO benötigt.'
@@ -194,6 +195,53 @@ def seed_mira_bot():
     product = GDO_ShopProduct.blank(values).insert()
     for field, text in PYGDO_BOT_COPY['de'].items():
         product.set_translation(field, 'de', text)
+
+
+def seed_mira_inside():
+    from gdo.base.Application import Application
+    from gdo.base.Trans import Trans
+    from gdo.core.GDO_File import GDO_File
+    from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
+    from gdo.shop.ShopDownload import ShopDownload
+
+    key = {'product_slug': 'mira-inside-sticker'}
+    german_title = 'Mira Inside — 6er Vorteilspack'
+    german_description = 'Sechs Entenaufkleber auf einem druckbaren A4-SVG-Bogen.'
+    filename = 'mira-inside.svg'
+    asset = Path(Application.file_path(f'protected/shop-downloads/{filename}'))
+    if product := GDO_ShopProduct.table().get_by_vals(key):
+        if asset.is_file():
+            ShopDownload.provision(product, filename, german_title, german_description)
+        return
+    values = {
+        **key,
+        'product_name': 'Mira Inside — 6-sticker value pack',
+        'product_description': 'Six duck badges on one printable A4 SVG sheet.',
+        'product_long_description': (
+            'Print six Mira Inside stickers from one A4 sheet or use the duck badge as a digital graphic. '
+            'The scalable SVG is available under Downloads after payment. '
+            'No physical sticker is shipped.'
+        ),
+        'product_price': '1.00',
+        'product_published': '0',
+        'product_show_as_new': '1',
+        'product_needs_shipping': '0',
+        'product_image': GDO_File.from_path(str(MIRA_INSIDE_PREVIEW)).insert().get_id(),
+    }
+    with Trans('en'):
+        product = GDO_ShopProduct.blank(values).insert()
+    for field, text in {
+        'product_name': german_title,
+        'product_description': german_description,
+        'product_long_description': (
+            'Druck dir sechs Mira-Inside-Aufkleber auf einem A4-Bogen oder nutze das Entenabzeichen digital. '
+            'Die skalierbare SVG-Datei findest du nach der Zahlung unter Downloads. '
+            'Es wird kein Aufkleber verschickt.'
+        ),
+    }.items():
+        product.set_translation(field, 'de', text)
+    if asset.is_file():
+        ShopDownload.provision(product, filename, german_title, german_description)
 
 
 def _append_missing_notes(description, *notes):

@@ -199,6 +199,7 @@ def seed_mira_bot():
 
 def seed_mira_inside():
     from gdo.base.Application import Application
+    from gdo.base.Cache import Cache
     from gdo.base.Trans import Trans
     from gdo.core.GDO_File import GDO_File
     from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
@@ -209,9 +210,19 @@ def seed_mira_inside():
     german_description = 'Sechs Entenaufkleber auf einem druckbaren A4-SVG-Bogen.'
     filename = 'mira-inside.svg'
     asset = Path(Application.file_path(f'protected/shop-downloads/{filename}'))
+
+    def publish(product):
+        if not asset.is_file() or not ShopDownload.provision(product, filename, german_title, german_description):
+            return
+        if product.gdo_val('product_published') != '1':
+            product.save_val('product_published', '1')
+            if Application.transaction_depth():
+                Application.defer_after_commit(Cache.remove, 'downloads', 'total')
+            else:
+                Cache.remove('downloads', 'total')
+
     if product := GDO_ShopProduct.table().get_by_vals(key):
-        if asset.is_file():
-            ShopDownload.provision(product, filename, german_title, german_description)
+        publish(product)
         return
     values = {
         **key,
@@ -240,8 +251,7 @@ def seed_mira_inside():
         ),
     }.items():
         product.set_translation(field, 'de', text)
-    if asset.is_file():
-        ShopDownload.provision(product, filename, german_title, german_description)
+    publish(product)
 
 
 def _append_missing_notes(description, *notes):

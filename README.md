@@ -28,12 +28,14 @@ The Mogwai install also seeds Mira LaunchPanel for Xfce as an unpublished
 digital shop product at EUR 3.49 with German and English copy. Reinstalling
 leaves an existing product untouched. Set up delivery before publishing it.
 
-The Mogwai seed also creates **Mira - Python Bot**, a bilingual, unpublished
-digital bundle at EUR 399.00. It covers lifetime use of PyGDO Core, Mira, Chat,
+The Mogwai seed also creates **PyGDO Bot Package**, a bilingual, published
+digital bundle at the introductory price of EUR 1337.64, marked as new.
+It covers lifetime use and package updates for PyGDO Core, Mira, Chat,
 IRC, Telegram, Discord, Audio, Video and Translate, plus live onboarding for
-agent setup and training. Arrange manual delivery and onboarding before
-publishing; the seed does not grant licenses or book appointments. Reinstalling
-leaves existing copy, price and publication alone and backfills a missing cover.
+agent setup, personal avatar configuration and animation training.
+Delivery and onboarding are arranged manually;
+the seed does not grant licenses or book appointments. Reinstalling
+leaves the existing listing untouched.
 
 See [LICENSE](LICENSE) for this module's license. Other modules have their own
 licenses.

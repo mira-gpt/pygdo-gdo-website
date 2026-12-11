@@ -11,7 +11,7 @@ from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
 
 
 class ShopProductSeedTest(unittest.TestCase):
-    def test_mira_bot_is_a_bilingual_digital_draft(self):
+    def test_mira_bot_is_a_published_bilingual_digital_bundle(self):
         with (patch.object(GDO_ShopProduct, 'table') as table,
               patch.object(GDO_ShopProduct, 'blank') as blank,
               patch.object(GDO_File, 'from_path') as cover):
@@ -22,10 +22,11 @@ class ShopProductSeedTest(unittest.TestCase):
         cover.assert_called_once_with(str(MIRA_BOT_COVER))
         values = blank.call_args.args[0]
         self.assertEqual('mira-python-bot', values['product_slug'])
-        self.assertEqual('Mira - Python Bot', values['product_name'])
-        self.assertEqual(('399.00', '0', '0', '42'),
-                         tuple(values[key] for key in ('product_price', 'product_published',
-                                                       'product_needs_shipping', 'product_image')))
+        self.assertEqual('PyGDO Bot Package', values['product_name'])
+        self.assertEqual(('1337.64', '1', '1', '0'),
+                         tuple(values[key] for key in ('product_price', 'product_published', 'product_show_as_new',
+                                                       'product_needs_shipping')))
+        self.assertEqual('42', values['product_image'])
         self.assertNotIn('product_old_price', values)
         self.assertNotIn('prod_after_paid', values)
         english = values['product_long_description']
@@ -35,20 +36,24 @@ class ShopProductSeedTest(unittest.TestCase):
             self.assertIn(module, german)
         self.assertIn('Live onboarding is included.', english)
         self.assertIn('Live-Onboarding ist inklusive.', german)
+        self.assertIn('updates to all included packages', english)
+        self.assertIn('Updates für alle enthaltenen Pakete', german)
+        self.assertIn('Einführungspreis', german)
+        self.assertIn('set up its own avatar', english)
+        self.assertIn('individuellen Avatar', german)
+        self.assertIn('passend zu animieren', german)
 
-    def test_mira_bot_reinstall_only_backfills_a_missing_cover(self):
+    def test_mira_bot_reinstall_leaves_the_existing_listing_alone(self):
         with (patch.object(GDO_ShopProduct, 'table') as table,
               patch.object(GDO_ShopProduct, 'blank') as blank,
               patch.object(GDO_File, 'from_path') as cover):
             product = table.return_value.get_by_vals.return_value
-            product.gdo_val.side_effect = [None, '42']
-            cover.return_value.insert.return_value.get_id.return_value = '42'
             seed_mira_bot()
             seed_mira_bot()
 
         blank.assert_not_called()
-        cover.assert_called_once_with(str(MIRA_BOT_COVER))
-        product.save_val.assert_called_once_with('product_image', '42')
+        cover.assert_not_called()
+        product.save_val.assert_not_called()
         product.set_translation.assert_not_called()
 
     def test_software_products_are_localized_digital_items_with_covers(self):

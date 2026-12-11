@@ -1,9 +1,10 @@
-"""Mogwai shop products that do not grant PyGDO module licenses."""
+"""Mogwai shop product listings."""
 
 from pathlib import Path
 
 LAUNCHPANEL_MAX_VERSION = '4.20.8'
 LAUNCHPANEL_COVER = Path(__file__).with_name('img') / 'mira-launch-panel-box.png'
+MIRA_BOT_COVER = Path(__file__).with_name('img') / 'mira-python-bot-shop-box.png'
 STANDALONE_EN = 'Stand-alone - no GDO required.'
 STANDALONE_DE = 'Stand Alone - Kein GDO benötigt.'
 PRODUCT_FORMAT_EN = 'German-language manual. Digital product.'
@@ -134,6 +135,57 @@ def seed_software_products():
         product.set_translation('product_name', 'de', title_de)
         product.set_translation('product_description', 'de', summary_de)
         product.set_translation('product_long_description', 'de', long_description_de)
+
+
+def seed_mira_bot():
+    from gdo.core.GDO_File import GDO_File
+    from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
+
+    key = {'product_slug': 'mira-python-bot'}
+    if product := GDO_ShopProduct.table().get_by_vals(key):
+        if not product.gdo_val('product_image') and MIRA_BOT_COVER.is_file():
+            product.save_val('product_image', GDO_File.from_path(str(MIRA_BOT_COVER)).insert().get_id())
+        return
+
+    title = 'Mira - Python Bot'
+    values = {
+        **key,
+        'product_name': title,
+        'product_description': 'Run your own PyGDO bot with lifetime use of the bundle and live coaching for your agent.',
+        'product_long_description': (
+            'Run Mira on your own PyGDO instance. The bundle includes PyGDO Core, Mira and Chat, the IRC, '
+            'Telegram and Discord connectors, plus Audio, Video and Translate for voice, livestreaming and '
+            'multilingual chat. Use only the connectors you need.\n\n'
+            'Live onboarding is included. We help you connect your bot, teach your agent its role with '
+            'instructions and examples, and test its first workflows together so you can refine them yourself.\n\n'
+            'One payment for lifetime use of the listed software. This is a self-hosted digital bundle. '
+            'Hosting and charges for external AI or translation services are not included. '
+            'Lifetime refers to the software, not ongoing live support.'
+        ),
+        'product_price': '399.00',
+        'product_published': '0',
+        'product_needs_shipping': '0',
+    }
+    if MIRA_BOT_COVER.is_file():
+        values['product_image'] = GDO_File.from_path(str(MIRA_BOT_COVER)).insert().get_id()
+    product = GDO_ShopProduct.blank(values).insert()
+    product.set_translation('product_name', 'de', title)
+    product.set_translation(
+        'product_description', 'de',
+        'Dein eigener PyGDO-Bot: lebenslange Nutzung des Bundles und Live-Hilfe beim Anlernen deines Agenten.',
+    )
+    product.set_translation(
+        'product_long_description', 'de',
+        'Betreibe Mira auf deiner eigenen PyGDO-Instanz. Zum Paket gehören PyGDO Core, Mira und Chat, '
+        'die Connectoren für IRC, Telegram und Discord sowie Audio, Video und Translate für Sprache, '
+        'Livestreaming und mehrsprachigen Chat. Du entscheidest, welche Connectoren du nutzt.\n\n'
+        'Live-Onboarding ist inklusive. Wir helfen dir, deinen Bot anzubinden, deinem Agenten seine Rolle '
+        'mit Anweisungen und Beispielen beizubringen und die ersten Abläufe gemeinsam zu testen. '
+        'Danach kannst du sie selbst weiterentwickeln.\n\n'
+        'Einmal zahlen, die enthaltene Software lebenslang nutzen. Das digitale Paket läuft auf deiner '
+        'eigenen Infrastruktur. Hosting und Gebühren externer KI- oder Übersetzungsdienste sind nicht '
+        'enthalten. Lebenslang gilt für die Software, nicht für fortlaufenden Live-Support.',
+    )
 
 
 def _append_missing_notes(description, *notes):

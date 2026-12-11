@@ -4,12 +4,53 @@ from unittest.mock import Mock, patch
 from gdo.core.GDO_File import GDO_File
 from gdo.gdo_website.InstallShopProducts import (
     DRAG_AND_DROP_DE, DRAG_AND_DROP_EN, LAUNCHPANEL_COVER, PRODUCT_FORMAT_DE, PRODUCT_FORMAT_EN,
-    STANDALONE_DE, STANDALONE_EN, ELEVENDBG_FULFILMENT, seed_launchpanel, seed_software_products,
+    STANDALONE_DE, STANDALONE_EN, ELEVENDBG_FULFILMENT, MIRA_BOT_COVER,
+    seed_launchpanel, seed_mira_bot, seed_software_products,
 )
 from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
 
 
 class ShopProductSeedTest(unittest.TestCase):
+    def test_mira_bot_is_a_bilingual_digital_draft(self):
+        with (patch.object(GDO_ShopProduct, 'table') as table,
+              patch.object(GDO_ShopProduct, 'blank') as blank,
+              patch.object(GDO_File, 'from_path') as cover):
+            table.return_value.get_by_vals.return_value = None
+            cover.return_value.insert.return_value.get_id.return_value = '42'
+            seed_mira_bot()
+
+        cover.assert_called_once_with(str(MIRA_BOT_COVER))
+        values = blank.call_args.args[0]
+        self.assertEqual('mira-python-bot', values['product_slug'])
+        self.assertEqual('Mira - Python Bot', values['product_name'])
+        self.assertEqual(('399.00', '0', '0', '42'),
+                         tuple(values[key] for key in ('product_price', 'product_published',
+                                                       'product_needs_shipping', 'product_image')))
+        self.assertNotIn('product_old_price', values)
+        self.assertNotIn('prod_after_paid', values)
+        english = values['product_long_description']
+        german = blank.return_value.insert.return_value.set_translation.call_args.args[2]
+        for module in ('PyGDO Core', 'Mira', 'Chat', 'IRC', 'Telegram', 'Discord', 'Audio', 'Video', 'Translate'):
+            self.assertIn(module, english)
+            self.assertIn(module, german)
+        self.assertIn('Live onboarding is included.', english)
+        self.assertIn('Live-Onboarding ist inklusive.', german)
+
+    def test_mira_bot_reinstall_only_backfills_a_missing_cover(self):
+        with (patch.object(GDO_ShopProduct, 'table') as table,
+              patch.object(GDO_ShopProduct, 'blank') as blank,
+              patch.object(GDO_File, 'from_path') as cover):
+            product = table.return_value.get_by_vals.return_value
+            product.gdo_val.side_effect = [None, '42']
+            cover.return_value.insert.return_value.get_id.return_value = '42'
+            seed_mira_bot()
+            seed_mira_bot()
+
+        blank.assert_not_called()
+        cover.assert_called_once_with(str(MIRA_BOT_COVER))
+        product.save_val.assert_called_once_with('product_image', '42')
+        product.set_translation.assert_not_called()
+
     def test_software_products_are_localized_digital_items_with_covers(self):
         with (patch.object(GDO_ShopProduct, 'table') as table,
               patch.object(GDO_ShopProduct, 'blank') as blank,

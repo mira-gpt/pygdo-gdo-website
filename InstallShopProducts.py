@@ -6,6 +6,8 @@ LAUNCHPANEL_MAX_VERSION = '4.20.8'
 LAUNCHPANEL_COVER = Path(__file__).with_name('img') / 'mira-launch-panel-box.png'
 MIRA_BOT_COVER = Path(__file__).with_name('img') / 'mira-python-bot-shop-box.png'
 MIRA_INSIDE_PREVIEW = Path(__file__).with_name('img') / 'mira-inside-sticker.png'
+MIRAVE_COVER = Path(__file__).with_name('img') / 'mirave-studio-shop-box.png'
+MIRAVE_ARCHIVE = 'Mirave-Studio-noble-amd64.tar.gz'
 PYGDO_BOT_PRICE = '1337.64'
 STANDALONE_EN = 'Stand-alone - no GDO required.'
 STANDALONE_DE = 'Stand Alone - Kein GDO benötigt.'
@@ -197,32 +199,82 @@ def seed_mira_bot():
         product.set_translation(field, 'de', text)
 
 
-def seed_mira_inside():
+def _publish_download(product, filename, title, description):
     from gdo.base.Application import Application
     from gdo.base.Cache import Cache
+    from gdo.shop.ShopDownload import ShopDownload
+
+    asset = Path(Application.file_path(f'protected/shop-downloads/{filename}'))
+    if not asset.is_file() or not ShopDownload.provision(product, filename, title, description):
+        return
+    if product.gdo_val('product_published') != '1':
+        product.save_val('product_published', '1')
+        if Application.transaction_depth():
+            Application.defer_after_commit(Cache.remove, 'downloads', 'total')
+        else:
+            Cache.remove('downloads', 'total')
+
+
+def seed_mirave():
     from gdo.base.Trans import Trans
     from gdo.core.GDO_File import GDO_File
     from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
-    from gdo.shop.ShopDownload import ShopDownload
+
+    key = {'product_slug': 'mirave-studio'}
+    title = 'Mirave Studio'
+    summary = 'Mixxx, Furnace und JC-303 im selben Takt – mit C64-Sound aus Mira SIDPlay.'
+    product = GDO_ShopProduct.table().get_by_vals(key)
+    if not product:
+        with Trans('en'):
+            product = GDO_ShopProduct.blank({
+                **key,
+                'product_name': title,
+                'product_description': 'Sync Mixxx, Furnace and JC-303 with C64 sounds from Mira SIDPlay.',
+                'product_long_description': (
+                    'Start a track in Mixxx, bring Furnace in on the next downbeat and copy a bass line '
+                    'to JC-303. Sample a PipeWire source in Furnace or play SID tunes with Mira SIDPlay '
+                    'and the included sidplayfp engine. Melody detection is experimental.\n\n'
+                    'Digital download after payment: Linux installer, launcher and English manual. '
+                    'For Ubuntu 24.04 or Linux Mint 22.x on x86-64. Installing missing packages requires sudo. '
+                    'Music is not included. Optional downloads: Amiga MODs, C64 SIDs and remixes. '
+                    'Remixes use BitTorrent, which shares data and exposes your IP to peers.'
+                ),
+                'product_price': '79.95',
+                'product_published': '0',
+                'product_show_as_new': '1',
+                'product_needs_shipping': '0',
+                'product_image': GDO_File.from_path(str(MIRAVE_COVER)).insert().get_id(),
+            }).insert()
+        product.set_translation('product_name', 'de', title)
+        product.set_translation('product_description', 'de', summary)
+        product.set_translation('product_long_description', 'de', (
+            'Starte einen Track in Mixxx, lass Furnace auf der nächsten Eins einsteigen und übernimm '
+            'eine Basslinie in die JC-303. Mit Furnace kannst du direkt aus PipeWire sampeln. '
+            'Mira SIDPlay spielt C64-Musik mit dem mitgelieferten sidplayfp ab. '
+            'Die Melodieerkennung ist experimentell.\n\n'
+            'Digitaler Download nach der Zahlung: Linux-Installer, Starter und englisches Handbuch. '
+            'Für Ubuntu 24.04 oder Linux Mint 22.x auf x86-64. Fehlende Systempakete benötigen sudo. '
+            'Musik ist nicht enthalten. Amiga-MODs, C64-SIDs und Remixe lassen sich optional herunterladen. '
+            'Bei Remixen über BitTorrent teilst du Daten und deine IP-Adresse mit anderen Teilnehmern.'
+        ))
+    elif product.gdo_val('prod_after_paid'):
+        # An already provisioned listing may have been unpublished by staff.
+        return
+    _publish_download(product, MIRAVE_ARCHIVE, title, 'Linux installer · Ubuntu 24.04 / Linux Mint 22.x · x86-64')
+
+
+def seed_mira_inside():
+    from gdo.base.Trans import Trans
+    from gdo.core.GDO_File import GDO_File
+    from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
 
     key = {'product_slug': 'mira-inside-sticker'}
     german_title = 'Mira Inside — 6er Vorteilspack'
     german_description = 'Sechs Entenaufkleber auf einem druckbaren A4-SVG-Bogen.'
     filename = 'mira-inside.svg'
-    asset = Path(Application.file_path(f'protected/shop-downloads/{filename}'))
-
-    def publish(product):
-        if not asset.is_file() or not ShopDownload.provision(product, filename, german_title, german_description):
-            return
-        if product.gdo_val('product_published') != '1':
-            product.save_val('product_published', '1')
-            if Application.transaction_depth():
-                Application.defer_after_commit(Cache.remove, 'downloads', 'total')
-            else:
-                Cache.remove('downloads', 'total')
 
     if product := GDO_ShopProduct.table().get_by_vals(key):
-        publish(product)
+        _publish_download(product, filename, german_title, german_description)
         return
     values = {
         **key,
@@ -251,7 +303,7 @@ def seed_mira_inside():
         ),
     }.items():
         product.set_translation(field, 'de', text)
-    publish(product)
+    _publish_download(product, filename, german_title, german_description)
 
 
 def _append_missing_notes(description, *notes):

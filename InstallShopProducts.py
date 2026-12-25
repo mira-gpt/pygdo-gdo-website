@@ -105,6 +105,8 @@ def seed_software_products():
         long_description = f'{description}\n\nGitHub: {repo}'
         long_description_de = f'{description_de}\n\nGitHub: {repo}'
         if product is not None:
+            if not product.gdo_val('product_tax_category'):
+                product.save_val('product_tax_category', 'software')
             if not product.gdo_val('product_image') and cover.is_file():
                 product.save_val('product_image', GDO_File.from_path(str(cover)).insert().get_id())
             if slug == '11dbg':
@@ -128,6 +130,7 @@ def seed_software_products():
             'product_description': summary,
             'product_long_description': long_description,
             'product_price': SOFTWARE_PRODUCT_PRICES.get(slug, '0.99'),
+            'product_tax_category': 'software',
             'product_published': '1' if slug in PUBLISHED_SOFTWARE_PRODUCTS else '0',
             'product_needs_shipping': '0',
         }

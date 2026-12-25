@@ -148,6 +148,35 @@ is seeded. Installation does not start a worker or provide the Dog handoff.
 If Mira is enabled and `/home/gizmore/Music/` exists, the Mogwai install hook
 sets it as `mira_music_folder`. Other hosts keep their own music folder.
 
+### Mogwai software checkout
+
+The software listings (including 11dbg) receive category `software` if
+unclassified. For checkout, create `~/.config/pygdo/shop.toml` outside Git,
+owned by the Unix account running the installer, mode 0600. Replace the
+empty values below with reviewed settings before running the install hook.
+Without the file the installer skips billing, tax and coupon creation.
+
+```toml
+[shop]
+shop_seller_registration = ""
+billing_issuer_name = ""
+billing_issuer_address = ""
+software_rate = ""  # percentage as a decimal string
+effective_from = "" # YYYY-MM-DD
+# gift_code = ""   # optional: unique random private code, 1–64 letters, digits, _ or -
+```
+
+The rule covers German domestic digital software for both private and
+company customers. Only use this seed if that scope and rate are appropriate.
+Conflicting issuer settings or overlapping rules stop the seed. It does not
+change payment mode. An optional new code adds one 11dbg license at EUR 0,
+first redemption wins. Existing codes are left untouched. Remove the code
+from the file after issuance; a different code creates another gift.
+Redeem from an empty cart with a saved German billing address and check
+the total is EUR 0 before confirming.
+
+### Mira Web account
+
 On Mogwai, the installer can also seed the `Mira` Web account with
 `mira@mira-gpt.org`. Put `[mira_web]` and a randomly generated `password`
 in `~/.config/pygdo/mira-web.toml` for the Unix user running the installer

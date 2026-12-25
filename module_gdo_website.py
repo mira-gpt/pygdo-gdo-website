@@ -66,6 +66,7 @@ class module_gdo_website(GDO_Module):
         if Application.config('core.domain') == 'mogwai.mira-gpt.org':
             from gdo.gdo_website.InstallDynDnsClients import seed_dyndns_clients
             from gdo.gdo_website.InstallMiraAccount import InstallMiraAccount
+            from gdo.gdo_website.InstallShop import seed_shop
             from gdo.gdo_website.InstallShopProducts import (
                 seed_launchpanel, seed_mira_bot, seed_mira_inside, seed_mirave, seed_software_products,
             )
@@ -76,6 +77,7 @@ class module_gdo_website(GDO_Module):
             seed_mira_bot()
             seed_mira_inside()
             seed_mirave()
+            await seed_shop()
             for key, text in (
                 ('mogwai-software-today', 'So geht Software heute'),
                 ('mogwai-office-ready', 'Das ganze Office stets parat.'),

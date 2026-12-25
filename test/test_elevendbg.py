@@ -175,9 +175,11 @@ class ElevenDBGActivationTest(unittest.TestCase):
         inputs = {'version': '0.0.3', 'host': 'a' * 64}
         worker.param_val = inputs.__getitem__
         worker.empty = Mock()
+        original_config = Application.config
         with (patch.object(Application, 'IS_DOG', True),
               patch.object(Application, 'IS_HTTP', False),
-              patch.object(Application, 'config', return_value='mogwai.mira-gpt.org'),
+              patch.object(Application, 'config', side_effect=lambda key, *args:
+                           'mogwai.mira-gpt.org' if key == 'core.domain' else original_config(key, *args)),
               patch.object(worker, 'sign', return_value='edbg2:' + 'b' * 128) as sign):
             for attempt in range(2):
                 db.begin()

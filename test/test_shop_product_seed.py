@@ -72,6 +72,7 @@ class ShopProductSeedTest(unittest.TestCase):
                           '11dbg-shop-box.png'],
                          [call.args[0].rsplit('/', 1)[-1] for call in cover.call_args_list])
         for row in values:
+            self.assertEqual('software', row['product_tax_category'])
             self.assertEqual('0', row['product_needs_shipping'])
         for row in values[:-1]:
             self.assertNotIn('prod_after_paid', row)
@@ -105,6 +106,7 @@ class ShopProductSeedTest(unittest.TestCase):
             debugger = Mock()
             debugger.gdo_val.side_effect = {
                 'product_image': 'existing-cover',
+                'product_tax_category': 'custom',
                 'product_name': '11dbg — x86-64 Debugger',
                 'product_long_description': 'Old English description.',
             }.get
@@ -146,9 +148,10 @@ class ShopProductSeedTest(unittest.TestCase):
         self.assertIn('Trace von Multithread-Anwendungen', german[long_field])
         self.assertIn('CPU-Reset direkt beim Einschalten', german[long_field])
         self.assertEqual('119.00', english['product_price'])
+        self.assertEqual('software', english['product_tax_category'])
         self.assertEqual('42', english['product_image'])
         self.assertEqual(ELEVENDBG_FULFILMENT, english['prod_after_paid'])
-        self.assertEqual(3, debugger.save_val.call_count)
+        self.assertEqual(4, debugger.save_val.call_count)
         self.assertEqual(2, debugger.set_translation.call_count)
         blank.assert_not_called()
         cover.assert_not_called()

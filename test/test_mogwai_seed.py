@@ -46,6 +46,7 @@ class MogwaiSeedTest(GDOTestCase):
         super().setUp()
         self.enterContext(patch('gdo.gdo_website.InstallGDOPrices.gdo_prices'))
         self.seed_launchpanel = self.enterContext(patch('gdo.gdo_website.InstallShopProducts.seed_launchpanel'))
+        self.seed_shop = self.enterContext(patch('gdo.gdo_website.InstallShop.seed_shop'))
         self.enterContext(patch('gdo.gdo_website.InstallShopProducts.seed_software_products'))
         self.enterContext(patch('gdo.gdo_website.InstallShopProducts.seed_mira_bot'))
         self.seed_mira_inside = self.enterContext(patch('gdo.gdo_website.InstallShopProducts.seed_mira_inside'))
@@ -74,6 +75,7 @@ class MogwaiSeedTest(GDOTestCase):
         sink.save_config_val.assert_awaited_once_with('sink_hub_url', 'https://codegeex.dev')
         seed.assert_awaited_once_with()
         self.seed_launchpanel.assert_called_once_with()
+        self.seed_shop.assert_awaited_once_with()
         self.seed_mira_inside.assert_called_once_with()
         self.seed_mirave.assert_called_once_with()
         self.assertEqual([
